@@ -11,12 +11,12 @@
 
 ## Overview
 
-plogg is a fork of klogg, a GUI application that helps browse and search
+plogg is a GUI application that helps browse and search
 through long and complex log files. It is designed with programmers and
 system administrators in mind and can be seen as a graphical, interactive
 combination of grep, less, and tail.
 
-![Klogg main window](docs/screenshots/main-window.png)
+![plogg main window](docs/screenshots/main-window.png)
 
 Please refer to the
 [documentation](DOCUMENTATION.md)
@@ -61,49 +61,9 @@ The change is mostly new code. About 4,900 lines were added: roughly 2,000 in th
 which keeps plogg close to upstream. The full list is in the commit history
 (`git log 25c7de6d..`).
 
-### Comparing with glogg
-
-Klogg has all best features of glogg:
-
-* Runs on Unix-like systems thanks to Qt5
-* Is fast and reads the file directly from disk, without loading it into memory
-* Can operate on huge text files (10+ Gb is not a problem)
-* Search results are displayed separately from original file
-* Supports Perl-compatible regular expressions
-* Colorizes the log and search results
-* Displays a context view of where in the log the lines of interest are
-* Watches for file changes on disk and reloads it (kind of like tail)
-* Is open source, released under the GPL
-
-And on top of that klogg:
-
-* Is heavily optimized using multi-threading and SIMD
-* Supports files with more than 2147483647 lines
-* Includes much faster regular expressions search (2-4 times)
-* Allows combining regular expressions with boolean operators (AND, OR, NOT)
-* Supports many common text encodings
-* Detects file encoding automatically using [uchardet](https://www.freedesktop.org/wiki/Software/uchardet/) library (supports utf8, utf16, cp1251 and more) 
-* Can limit search operations to some part of huge file
-* Allows to configure several highlighters sets and switch between them
-* Has a list of configurable predefined regular expression patterns
-* Includes a dark mode
-* Has configurable shortcuts
-* Has a scratchpad window for taking notes and doing basic data transformations
-* Provides lots of small features that make life easier (closing tabs, copying file paths, favorite files menu, etc.)
-
-Here is a small demo showing how much faster klogg is (searching in ~1Gb file stored on tmpfs):
-
-https://user-images.githubusercontent.com/1620716/117588567-bea39100-b12c-11eb-990a-90a667bcaeaa.mp4
-
-List of glogg issues that have been fixed/implemented in klogg can be found [here](https://github.com/variar/klogg/discussions/302).
-
-List of all changes can be found [here](https://github.com/variar/klogg/milestone/8?closed=1).
-
 ### Comparing with klogg
 
-plogg is based on klogg 24.11 and keeps everything in it: the fast multi-threaded search, boolean
-regular expressions, encoding detection, highlighters, dark mode, the scratchpad and the rest of the
-list above.
+plogg is based on klogg 24.11 and keeps all of its features.
 
 And on top of that plogg:
 
@@ -214,8 +174,7 @@ First, please refer to the
 [documentation](DOCUMENTATION.md)
 page.
 
-You can open issues using [klogg issues page](https://github.com/variar/klogg/issues)
-or post questions to glogg development [mailing list](http://groups.google.co.uk/group/glogg-devel).
+You can open issues using [klogg issues page](https://github.com/variar/klogg/issues).
 
 ## Contributing
 
