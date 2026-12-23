@@ -406,6 +406,9 @@ AbstractLogView::AbstractLogView( const AbstractLogData* newLogData,
 {
     setViewport( nullptr );
 
+    // A selection can change without scrolling or moving focus.
+    connect( this, &AbstractLogView::newSelection, this, &AbstractLogView::forceRefresh );
+
     useTextWrap_ = Configuration::get().useTextWrap();
 
     // Hovering
@@ -621,9 +624,15 @@ void AbstractLogView::mousePressEvent( QMouseEvent* mouseEvent )
             connect( clearAllAction, &QAction::triggered, this,
                      &AbstractLogView::clearColorLabels );
         }
+        editLineAction_->setEnabled( line.has_value() );
+        const auto editConnection = connect( editLineAction_, &QAction::triggered, this, [ this, line ] {
+            if ( line )
+                Q_EMIT editLineRequested( *line );
+        } );
         // Display the popup (blocking)
         popupMenu_->exec( QCursor::pos( activeScreen( this ) ) );
 
+        disconnect( editConnection );
         highlightersMenu_->clearHighlightersMenu();
         colorLablesActionGroup->deleteLater();
     }
@@ -717,6 +726,11 @@ void AbstractLogView::mouseDoubleClickEvent( QMouseEvent* mouseEvent )
 
         const auto pos = convertCoordToFilePos( mouseEvent->pos() );
         selectWordAtPosition( pos );
+
+        const auto line = convertCoordToLine( mouseEvent->pos().y() );
+        if ( line.has_value() && *line < logData_->getNbLine()
+             && mouseEvent->pos().x() >= bulletZoneWidthPx_ )
+            Q_EMIT lineActivated( *line );
     }
 
     Q_EMIT activity();
@@ -1685,6 +1699,41 @@ void AbstractLogView::trySelectLine( LineNumber lineToSelect )
     selectAndDisplayLine( lineToSelect );
 }
 
+void AbstractLogView::selectOffset( FilePosition position, LineLength width )
+{
+    const auto line = position.line();
+    const auto column = position.column();
+    const auto text = logData_->getExpandedLineString( line );
+    if ( column.get() < text.size() && text.at( column.get() ).isHighSurrogate() )
+        width = 2_length;
+
+    disableFollow();
+    selectionStartPos_ = position;
+    selectionCurrentEndPos_ = FilePosition( line, column + width - 1_length );
+    selection_.selectPortion( line, column, selectionCurrentEndPos_.column() );
+    // Vertical scrolling addresses logical lines. Unwrap only if even the
+    // first screen of that line cannot contain the requested position.
+    if ( useTextWrap_ ) {
+        const auto cols = std::max<qint64>( 1, getNbVisibleCols().get() );
+        const auto rows = std::max( 1, viewport()->height() / charHeight_ );
+        if ( column.get() / cols >= rows )
+            Q_EMIT unwrapRequested();
+        else
+            verticalScrollBar()->setValue( lineNumberToVerticalScroll( line ) );
+    }
+    displayLine( line );
+    if ( !useTextWrap_ ) {
+        // Leave room for the last, potentially only partially visible, cell.
+        const int cols = std::max( 1, static_cast<int>( getNbVisibleCols().get() ) - 2 );
+        const int end = static_cast<int>( selectionCurrentEndPos_.column().get() );
+        auto* bar = horizontalScrollBar();
+        bar->setMaximum( std::max( bar->maximum(), end - cols + 1 ) );
+        bar->setValue( std::max( 0, end - cols / 2 ) );
+    }
+    setFocus();
+    Q_EMIT newSelection( line, 1_lcount, column, width );
+}
+
 void AbstractLogView::selectAndDisplayLine( LineNumber line )
 {
     disableFollow();
@@ -1725,7 +1774,7 @@ void AbstractLogView::forceRefresh()
 {
     // Invalidate our cache
     textAreaCache_.invalid_ = true;
-    update();
+    viewport()->update();
 }
 
 void AbstractLogView::setSearchLimits( LineNumber startLine, LineNumber endLine )
@@ -2001,6 +2050,15 @@ void AbstractLogView::selectAndDisplayRange( FilePosition pos )
                          LineLength{ getSelectedText().size() } );
 }
 
+void AbstractLogView::setNativeSearchActionsVisible( bool visible )
+{
+    addToSearchAction_->setVisible( visible );
+    excludeFromSearchAction_->setVisible( visible );
+    setSearchStartAction_->setVisible( visible );
+    setSearchEndAction_->setVisible( visible );
+    clearSearchLimitAction_->setVisible( visible );
+}
+
 // Create the pop-up menu
 void AbstractLogView::createMenu()
 {
@@ -2093,6 +2151,8 @@ void AbstractLogView::createMenu()
 
     popupMenu_->addSeparator();
     popupMenu_->addAction( markAction_ );
+    editLineAction_ = popupMenu_->addAction( tr( "Edit line..." ) );
+    popupMenu_->addAction( tr( "Go to offset..." ), this, &AbstractLogView::goToOffsetRequested );
     popupMenu_->addSeparator();
     popupMenu_->addAction( copyAction_ );
     popupMenu_->addAction( copyWithLineNumbersAction_ );
@@ -2356,7 +2416,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
 
         HighlightedMatchRanges highlighterMatches;
 
-        if ( selection_.isLineSelected( lineNumber ) && !selection_.isSingleLine() ) {
+        if ( selection_.isLineSelected( lineNumber ) ) {
             // Reverse the selected line
             foreColor = palette.color( QPalette::HighlightedText );
             backColor = palette.color( QPalette::Highlight );
@@ -2424,8 +2484,23 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
 
         HighlightedMatchRanges allHighlights{ std::move( sortedHighlights ) };
 
+        if ( wordSpans_ ) {
+            const auto spans = wordSpans_( lineNumber );
+            for ( const auto& span : spans ) {
+                if ( span.first >= 0 && span.second > 0 && span.first <= logLine.size() - span.second ) {
+                    allHighlights.addMatch( untabifyHighlight( HighlightedMatch{
+                        LineColumn{ span.first }, LineLength{ span.second }, Qt::black,
+                        Configuration::get().qfBackColor() } ) );
+                }
+            }
+        }
+
         // string to print, cut to fit the length and position of the view
-        const QString& expandedLine = untabify( std::move( logLine ) );
+        auto expandedLine = untabify( std::move( logLine ) );
+        // A selected CR/LF has no glyph. Give it a visible cell after the text.
+        const auto selectionPortion = selection_.getPortionForLine( lineNumber );
+        if ( selectionPortion.isValid() && selectionPortion.startColumn().get() == expandedLine.size() )
+            expandedLine.append( QLatin1Char( ' ' ) );
 
         // Has the line got elements to be highlighted
         klogg::vector<HighlightedMatch> quickFindMatches;
@@ -2433,7 +2508,6 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
         allHighlights.addMatches( quickFindMatches );
 
         // Is there something selected in the line?
-        const auto selectionPortion = selection_.getPortionForLine( lineNumber );
         if ( selectionPortion.isValid() ) {
             allHighlights.addMatch( HighlightedMatch{ selectionPortion.startColumn(),
                                                       selectionPortion.size(),
@@ -2506,8 +2580,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
         lineDrawer.draw( painter.get(), xPos, yPos, viewport()->width(), wrappedLineView,
                          ContentMarginWidth );
 
-        if ( ( selection_.isLineSelected( lineNumber ) && selection_.isSingleLine() )
-             || selection_.getPortionForLine( lineNumber ).isValid() ) {
+        if ( selectionPortion.isValid() ) {
             auto selectionPen = QPen( palette.color( QPalette::Highlight ) );
             selectionPen.setWidth( 1 );
             painter->setPen( selectionPen );

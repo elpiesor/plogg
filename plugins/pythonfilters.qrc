@@ -1,0 +1,14 @@
+<RCC>
+  <qresource prefix="/plugins">
+    <file>all_words.numbered.py</file>
+    <file>word_sequence.numbered.py</file>
+    <file>fold_repeats.numbered.py</file>
+    <file>grep_context.py</file>
+    <file>search_in_directory.py</file>
+    <file>hex_view.numbered.py</file>
+    <file>json_field.numbered.py</file>
+    <file>json_view.numbered.py</file>
+    <file>ssh_open.py</file>
+    <file>regex_extract.numbered.py</file>
+  </qresource>
+</RCC>

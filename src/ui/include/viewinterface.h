@@ -62,6 +62,8 @@ class ViewInterface {
         doSetSavedSearches( saved_searches );
     }
 
+    virtual void loadFile( const QString& fileName ) = 0;
+
     // For save/restore of the context
     void setViewContext( const QString& view_context )
     {

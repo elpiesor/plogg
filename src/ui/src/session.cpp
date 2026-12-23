@@ -21,6 +21,7 @@
 
 #include "log.h"
 
+#include <QFileInfo>
 #include <algorithm>
 #include <cassert>
 
@@ -88,6 +89,11 @@ void Session::getFileInfo( const ViewInterface* view, uint64_t* fileSize, uint64
     *fileSize = static_cast<uint64_t>( file->logData->getFileSize() );
     *fileNbLine = file->logData->getNbLine().get();
     *lastModified = file->logData->getLastModifiedDate();
+    if ( file->logData->fileName() != file->fileName ) {
+        const QFileInfo original( file->fileName );
+        *fileSize = static_cast<uint64_t>( original.size() );
+        *lastModified = original.lastModified();
+    }
 }
 
 ViewInterface* Session::openAlways( const QString& file_name,
@@ -110,7 +116,7 @@ ViewInterface* Session::openAlways( const QString& file_name,
     openFiles_.insert( { view, { file_name, log_data, log_filtered_data, view } } );
 
     // Start loading the file
-    log_data->attachFile( file_name );
+    view->loadFile( file_name );
 
     return view;
 }

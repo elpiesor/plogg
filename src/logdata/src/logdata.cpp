@@ -58,6 +58,7 @@
 #include "logfiltereddata.h"
 
 #include "logdata.h"
+#include <QTemporaryFile>
 
 LogData::LogData()
     : AbstractLogData()
@@ -118,7 +119,25 @@ void LogData::attachFile( const QString& fileName )
     attached_file_.reset( new FileHolder( keepFileClosed_ ) );
     attached_file_->open( indexingFileName_ );
 
-    operationQueue_.enqueueOperation<AttachOperation>( fileName );
+    operationQueue_.enqueueOperation<AttachOperation>( fileName, snapshot_ ? codec_.codec() : nullptr );
+}
+
+void LogData::attachSnapshot( std::unique_ptr<QTemporaryFile> snapshot, QTextCodec* codec )
+{
+    if ( snapshot_ ) {
+        // A successful source edit produced a fresh plugin snapshot.
+        indexingFileName_ = snapshot->fileName();
+        attached_file_->open( indexingFileName_ );
+        snapshot_ = std::move( snapshot );
+        codec_.setCodec( codec );
+        operationQueue_.enqueueOperation<AttachOperation>( indexingFileName_, codec );
+        return;
+    }
+    if ( attached_file_ )
+        throw CantReattachErr();
+    snapshot_ = std::move( snapshot );
+    codec_.setCodec( codec );
+    attachFile( snapshot_->fileName() );
 }
 
 void LogData::interruptLoading()
@@ -129,6 +148,55 @@ void LogData::interruptLoading()
 qint64 LogData::getFileSize() const
 {
     return IndexingData::ConstAccessor{ indexing_data_.get() }.getIndexedSize();
+}
+
+qint64 LogData::lineStart( LineNumber line ) const
+{
+    IndexingData::ConstAccessor index{ indexing_data_.get() };
+    if ( line >= index.getNbLines() )
+        return -1;
+    return line == 0_lnum ? 0 : index.getEndOfLineOffset( line - 1_lcount ).get();
+}
+
+std::optional<FilePosition> LogData::positionAtOffset( qint64 offset ) const
+{
+    LineNumber line = 0_lnum;
+    qint64 start = 0;
+    {
+        IndexingData::ConstAccessor index{ indexing_data_.get() };
+        if ( offset < 0 || offset >= index.getIndexedSize() )
+            return {};
+        // End offsets are exclusive, so a line terminator belongs to its line.
+        auto high = index.getNbLines().get();
+        uint64_t low = 0;
+        while ( low < high ) {
+            const auto mid = low + ( high - low ) / 2;
+            if ( index.getEndOfLineOffset( LineNumber( mid ) ).get() <= offset )
+                low = mid + 1;
+            else
+                high = mid;
+        }
+        line = LineNumber( low );
+        if ( line >= index.getNbLines() )
+            return {};
+        if ( low )
+            start = index.getEndOfLineOffset( line - 1_lcount ).get();
+    }
+
+    // A streaming decoder keeps an incomplete multibyte character pending.
+    // The resulting prefix length is the column of the character containing the byte.
+    const auto length = offset - start;
+    if ( length < 0 || length > std::numeric_limits<int>::max() )
+        return {};
+    auto raw = getLinesRaw( line, 1_lcount );
+    if ( static_cast<size_t>( length ) >= raw.buffer.size() )
+        return {};
+    auto prefix = raw.textDecoder.decoder->toUnicode( raw.buffer.data(), static_cast<int>( length ) );
+    if ( !raw.prefilterPattern.pattern().isEmpty() )
+        prefix.remove( raw.prefilterPattern );
+    if ( prefix.endsWith( QChar::CarriageReturn ) )
+        prefix.chop( 1 );
+    return FilePosition( line, LineColumn( untabify( std::move( prefix ) ).size() ) );
 }
 
 QDateTime LogData::getLastModifiedDate() const
@@ -154,6 +222,9 @@ void LogData::reload( QTextCodec* forcedEncoding )
 
 void LogData::fileChangedOnDisk( const QString& filename )
 {
+    if ( !attached_file_ || snapshot_ )
+        return;
+
     LOG_INFO << "signalFileChanged " << filename << ", indexed file " << indexingFileName_;
 
     QFileInfo info( indexingFileName_ );
@@ -205,7 +276,8 @@ void LogData::indexingFinished( LoadingStatus status )
              << IndexingData::ConstAccessor{ indexing_data_.get() }.getNbLines() << " lines.";
 
     if ( status == LoadingStatus::Successful ) {
-        FileWatcher::getFileWatcher().addFile( indexingFileName_ );
+        if ( !snapshot_ )
+            attached_file_->watch();
 
         // Update the modified date/time if the file exists
         lastModifiedDate_ = QDateTime();

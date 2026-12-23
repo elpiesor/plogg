@@ -63,6 +63,7 @@
 #include "logmainview.h"
 #include "overview.h"
 #include "predefinedfilterscombobox.h"
+#include "pythonplugin.h"
 #include "signalmux.h"
 #include "viewinterface.h"
 
@@ -83,7 +84,14 @@ class CrawlerWidget : public QSplitter,
     Q_OBJECT
 
   public:
-    CrawlerWidget( QWidget* parent = nullptr );
+    explicit CrawlerWidget( QWidget* parent = nullptr, PluginSelection plugins = {} );
+    void loadFile( const QString& fileName ) override;
+    const PluginSelection& plugins() const { return plugins_; }
+    void setFilterPlugin( const PluginInfo& filter );
+    void showPluginGui();
+    bool isLoading() const { return loadingInProgress_; }
+    bool isSearching() const { return stopButton_->isEnabled(); }
+    const QString& loadError() const { return loadError_; }
 
     // Get the line number of the first line displayed.
     LineNumber getTopLine() const;
@@ -123,6 +131,19 @@ class CrawlerWidget : public QSplitter,
 
     void focusSearchEdit();
     void goToLine();
+    // The text of the plugin's extra input, such as the folder to search.
+    void setFieldText( const QString& text );
+    // Select a line of the main view and give it the focus. A document that is
+    // still loading does it as soon as the loading succeeds.
+    void goToSourceLine( LineNumber line );
+    // The open plugin that downloaded the file, and the address it used.
+    void setRemoteSource( const QString& script, const QString& url )
+    {
+        remoteScript_ = script;
+        remoteSource_ = url;
+    }
+    void editLine();
+    void goToOffset();
 
     // Instructs the widget to reconfigure itself because Config() has changed.
     void applyConfiguration();
@@ -154,6 +175,10 @@ class CrawlerWidget : public QSplitter,
     // Sent to signal the client load has progressed,
     // passing the completion percentage.
     void loadingProgressed( int progress );
+    void searchRunningChanged( bool running );
+    // Sent up when the user double-clicks a result of a plugin whose rows are
+    // "path:line:text". The line is zero-based.
+    void openFileRequested( QString path, LineNumber line );
     // Sent to the client when the loading has finished
     // whether successful or not.
     void loadingFinished( LoadingStatus status );
@@ -326,6 +351,18 @@ class CrawlerWidget : public QSplitter,
     void setup();
     void setShortcuts();
     void replaceCurrentSearch( const QString& searchText );
+    bool usingNativeSearch() const;
+    void runPythonFilter( const QString& pattern );
+    void indexPluginMatches( LineNumber first, std::shared_ptr<SearchResultArray> matches );
+    void showPluginOutput( std::shared_ptr<const SearchResultArray> matches );
+    void refreshPluginRows();
+    void editSourceLine( LineNumber line );
+    bool jumpToOffset( const QString& text );
+    qint64 offsetSize() const;
+    PluginServer* serverFor( const PluginInfo& plugin );
+    void clearPythonFilter();
+    void showSourceLine( LineNumber line );
+    void setSearchRunning( bool running );
     void updateSearchCombo();
     AbstractLogView* activeView() const;
     void printSearchInfoMessage( LinesCount nbMatches = 0_lcount );
@@ -345,7 +382,8 @@ class CrawlerWidget : public QSplitter,
 
     void updateColorLabels( const ColorLabelsManager::QuickHighlightersCollection& labels );
 
-    void connectAllFilteredViewSlots( FilteredView* view);
+    void connectAllFilteredViewSlots( FilteredView* view );
+    void connectResultViewSlots( AbstractLogView* view );
 
     void saveSplitterSizes() const;
 
@@ -370,6 +408,25 @@ class CrawlerWidget : public QSplitter,
     FilteredView* filteredView_;
     std::unordered_map<FilteredView*, std::shared_ptr<LogFilteredData>> filteredViewsData_;
     QTabWidget* tabbedFilteredView_;
+    QLabel* filterPluginLabel_;
+    QLineEdit* fieldEdit_;
+    QLabel* pluginMessage_;
+    PluginSelection plugins_;
+    qint64 sourceModified_ = 0;
+    qint64 sourceSize_ = 0;
+    OptionalLineNumber editedLine_;
+    OptionalLineNumber pendingLine_;
+    QString remoteSource_;
+    QString remoteScript_;
+    QString originalFile_;
+    QString loadError_;
+    std::unique_ptr<PythonPlugin> loader_;
+    std::unique_ptr<PluginServer> server_;
+    QHash<quint64, AbstractLogView::WordSpans> sequenceSpans_;
+    std::shared_ptr<class PluginRows> pluginRows_;
+    std::unique_ptr<LogData> pluginResult_;
+    std::unique_ptr<PythonPlugin> pythonFilter_;
+    std::unique_ptr<AbstractLogView> pluginView_;
 
     OverviewWidget* overviewWidget_;
 

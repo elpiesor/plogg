@@ -153,10 +153,19 @@ class AbstractLogView : public QAbstractScrollArea, public SearchableWidgetInter
 
     void setSearchPattern( const RegularExpressionPattern& pattern );
 
+    using WordSpans = QVector<QPair<int, int>>;
+    using SpanProvider = std::function<WordSpans( LineNumber )>;
+    void setWordSpans( SpanProvider provider )
+    {
+        wordSpans_ = std::move( provider );
+        forceRefresh();
+    }
     using QuickHighlighters = QStringList;
     void setQuickHighlighters( const std::vector<QuickHighlighters>& wordHighlighters );
 
     void registerShortcuts();
+    void selectOffset( FilePosition position, LineLength width );
+    void setNativeSearchActionsVisible( bool visible );
 
   protected:
     void mousePressEvent( QMouseEvent* mouseEvent ) override;
@@ -228,6 +237,11 @@ class AbstractLogView : public QAbstractScrollArea, public SearchableWidgetInter
     // Sent up when the user want to exit this view
     // (switch to the next one)
     void exitView();
+    void editLineRequested( LineNumber line );
+    // The user double-clicked a line of this view.
+    void lineActivated( LineNumber line );
+    void goToOffsetRequested();
+    void unwrapRequested();
 
     void changeSearchLimits( LineNumber startLine, LineNumber endLine );
     void clearSearchLimits();
@@ -386,6 +400,7 @@ class AbstractLogView : public QAbstractScrollArea, public SearchableWidgetInter
     int charHeight_ = 10;
 
     // Popup menu
+    QAction* editLineAction_;
     QMenu* popupMenu_;
     QAction* copyAction_;
     QAction* copyWithLineNumbersAction_;
@@ -411,6 +426,7 @@ class AbstractLogView : public QAbstractScrollArea, public SearchableWidgetInter
     std::map<QString, QShortcut*> shortcuts_;
 
     // Pointer to the CrawlerWidget's QFP object
+    SpanProvider wordSpans_;
     const QuickFindPattern* const quickFindPattern_;
     // Our own QuickFind object
     QuickFind* quickFind_;

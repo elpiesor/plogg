@@ -54,6 +54,8 @@
 #include <QApplication>
 #include <QCompleter>
 #include <QInputDialog>
+#include <QFileInfo>
+#include <QMessageBox>
 #include <QJsonDocument>
 #include <QKeySequence>
 #include <QLineEdit>
@@ -61,6 +63,7 @@
 #include <QShortcut>
 #include <QStandardItemModel>
 #include <QStringListModel>
+#include <QTimer>
 #include <qglobal.h>
 #include <qobject.h>
 #include <string>
@@ -68,6 +71,7 @@
 #include "regularexpression.h"
 
 #include "crawlerwidget.h"
+#include "pluginrows.h"
 
 #include "configuration.h"
 #include "dispatch_to.h"
@@ -82,6 +86,25 @@ static constexpr char AnsiColorSequenceRegex[] = "\\x1B\\[([0-9]{1,4}((;|:)[0-9]
 // Palette for error signaling (yellow background)
 const QPalette CrawlerWidget::ErrorPalette( Qt::darkYellow );
 
+// Output rows can be reordered or generated, so their indices belong to stdout.
+namespace {
+class PluginOutputView final : public AbstractLogView {
+  public:
+    PluginOutputView( const PluginRows* output, const QuickFindPattern* pattern )
+        : AbstractLogView( output, pattern ), rows_( output )
+    {
+        setNativeSearchActionsVisible( false );
+    }
+
+  private:
+    const PluginRows* rows_;
+    AbstractLogData::LineType lineType( LineNumber index ) const override
+    {
+        return rows_->type( index );
+    }
+};
+} // namespace
+
 // Implementation of the view context for the CrawlerWidget
 class CrawlerWidgetContext : public ViewContextInterface {
 public:
@@ -90,7 +113,7 @@ public:
     // Construct from the value passsed
     CrawlerWidgetContext( QList<int> sizes, bool ignoreCase, bool autoRefresh, bool followFile,
                           bool useRegexp, bool inverseRegexp, bool useBooleanCombination,
-                          QList<LineNumber> markedLines )
+                          QList<LineNumber> markedLines, const PluginSelection& plugins )
         : sizes_( sizes )
         , ignoreCase_( ignoreCase )
         , autoRefresh_( autoRefresh )
@@ -98,6 +121,8 @@ public:
         , useRegexp_( useRegexp )
         , inverseRegexp_( inverseRegexp )
         , useBooleanCombination_( useBooleanCombination )
+        , loaderPath_( plugins.main.path )
+        , filterPath_( plugins.filter.path )
     {
         std::transform( markedLines.cbegin(), markedLines.cend(), std::back_inserter( marks_ ),
                         []( const auto& m ) { return m.get(); } );
@@ -137,6 +162,23 @@ public:
         return useBooleanCombination_;
     }
 
+    PluginSelection plugins() const
+    {
+        PluginSelection restored;
+        if ( loaderPath_.isEmpty() && filterPath_.isEmpty() )
+            return restored;
+        // A session can only refer to plugins still installed in a plugin directory.
+        for ( const auto& plugin : PluginInfo::available() ) {
+            if ( plugin.path == loaderPath_ && plugin.loadsFiles() )
+                restored.main = plugin;
+            if ( plugin.path == filterPath_ )
+                restored.filter = plugin;
+        }
+        if ( !restored.filter.filters( restored.main.path ) )
+            restored.filter = {};
+        return restored;
+    }
+
     QList<LineNumber::UnderlyingType> marks() const
     {
         return marks_;
@@ -156,15 +198,53 @@ private:
     bool inverseRegexp_;
     bool useBooleanCombination_;
 
+    QString loaderPath_;
+    QString filterPath_;
     QList<LineNumber::UnderlyingType> marks_;
 };
 
 // Constructor only does trivial construction. The real work is done once
 // the data is attached.
-CrawlerWidget::CrawlerWidget( QWidget* parent )
+CrawlerWidget::CrawlerWidget( QWidget* parent, PluginSelection plugins )
     : QSplitter( parent )
     , iconLoader_{ this }
+    , plugins_( std::move( plugins ) )
 {
+}
+
+void CrawlerWidget::loadFile( const QString& fileName )
+{
+    const QFileInfo source( fileName );
+    sourceModified_ = source.lastModified().toMSecsSinceEpoch();
+    sourceSize_ = source.size();
+    originalFile_ = fileName;
+    if ( !plugins_.filter.path.isEmpty() )
+        setFilterPlugin( plugins_.filter );
+    if ( !plugins_.main.loadsFiles() ) {
+        logData_->attachFile( fileName );
+        return;
+    }
+
+    // Route the conversion directly into the document's normal log and search model.
+    // Wait until the tab and its error/stop handlers have been connected.
+    encodingMib_ = QTextCodec::codecForName( "UTF-8" )->mibEnum();
+    if ( plugins_.main.server ) {
+        QTimer::singleShot( 0, this, [ this ] {
+            if ( loadingInProgress_ )
+                serverFor( plugins_.main )->request( plugins_.main, "main", originalFile_, {}, logData_.get() );
+        } );
+        return;
+    }
+    loader_ = std::make_unique<PythonPlugin>();
+    connect( loader_.get(), &PythonPlugin::failed, this, [ this ]( const QString& error ) {
+        loadError_ = error;
+        loadingInProgress_ = false;
+        Q_EMIT loadingFinished( LoadingStatus::Interrupted );
+    } );
+    QTimer::singleShot( 0, loader_.get(), [ this ] {
+        if ( loader_ )
+            loader_->start( plugins_.main, PythonPlugin::Mode::Main, originalFile_, {}, *logData_ );
+    } );
 }
 
 // The top line is first one on the main display
@@ -175,6 +255,8 @@ LineNumber CrawlerWidget::getTopLine() const
 
 QString CrawlerWidget::getSelectedText() const
 {
+    if ( pluginView_ && pluginView_->hasFocus() )
+        return pluginView_->getSelectedText();
     if ( filteredView_->hasFocus() )
         return filteredView_->getSelectedText();
     else
@@ -183,6 +265,8 @@ QString CrawlerWidget::getSelectedText() const
 
 bool CrawlerWidget::isPartialSelection() const
 {
+    if ( pluginView_ && pluginView_->hasFocus() )
+        return pluginView_->isPartialSelection();
     if ( filteredView_->hasFocus() )
         return filteredView_->isPartialSelection();
     else
@@ -229,6 +313,8 @@ SearchableWidgetInterface* CrawlerWidget::doGetActiveSearchable() const
 std::vector<QObject*> CrawlerWidget::doGetAllSearchables() const
 {
     std::vector<QObject*> searchables = { logMainView_, filteredView_ };
+    if ( pluginView_ )
+        searchables.push_back( pluginView_.get() );
 
     return searchables;
 }
@@ -238,7 +324,8 @@ void CrawlerWidget::doSendAllStateSignals()
 {
     Q_EMIT newSelection( currentLineNumber_, 0_lcount, 0_lcol, 0_length );
     if ( !loadingInProgress_ )
-        Q_EMIT loadingFinished( LoadingStatus::Successful );
+        Q_EMIT loadingFinished( loadError_.isEmpty() ? LoadingStatus::Successful
+                                                    : LoadingStatus::Interrupted );
 }
 
 void CrawlerWidget::changeEvent( QEvent* event )
@@ -259,12 +346,26 @@ void CrawlerWidget::changeEvent( QEvent* event )
 
 void CrawlerWidget::stopLoading()
 {
+    if ( isSearching() )
+        stopSearch();
+    if ( loadingInProgress_ && plugins_.main.loadsFiles() && logData_->fileName().isEmpty() ) {
+        server_.reset();
+        if ( loader_ ) {
+            loader_->setParent( this );
+            loader_.release()->cancel();
+        }
+        loadingInProgress_ = false;
+        QTimer::singleShot( 0, this, [ this ] { Q_EMIT loadingFinished( LoadingStatus::Interrupted ); } );
+        return;
+    }
     logFilteredData_->interruptSearch();
     logData_->interruptLoading();
 }
 
 void CrawlerWidget::reload()
 {
+    if ( pluginResult_ )
+        clearPythonFilter();
     searchState_.resetState();
     constexpr auto DropCache = true;
     logFilteredData_->clearSearch( DropCache );
@@ -290,6 +391,92 @@ void CrawlerWidget::setEncoding( std::optional<int> mib )
 void CrawlerWidget::focusSearchEdit()
 {
     searchLineEdit_->setFocus( Qt::ShortcutFocusReason );
+}
+
+qint64 CrawlerWidget::offsetSize() const
+{
+    return plugins_.main.offsetsInSource ? QFileInfo( originalFile_ ).size()
+                                         : logData_->getFileSize();
+}
+
+bool CrawlerWidget::jumpToOffset( const QString& text )
+{
+    const auto input = text.trimmed();
+    static const QRegularExpression valid( QStringLiteral( "^(?:[0-9]+|0[xX][0-9a-fA-F]+)$" ) );
+    if ( !valid.match( input ).hasMatch() || isLoading() )
+        return false;
+    bool ok = false;
+    const auto offset = input.toLongLong( &ok, input.startsWith( "0x", Qt::CaseInsensitive ) ? 16 : 10 );
+    if ( !ok || offset < 0 || offset >= offsetSize() )
+        return false;
+
+    if ( plugins_.main.offsetsInSource ) {
+        // The plugin knows how it laid out the original bytes.
+        QJsonObject location;
+        if ( !PythonPlugin::query( plugins_.main, "--locate",
+                                   { { "input", originalFile_ }, { "offset", QString::number( offset ) } },
+                                   location ).isEmpty() )
+            return false;
+        const auto row = LineNumber( static_cast<uint64_t>( location.value( "line" ).toInt( -1 ) ) );
+        const auto column = location.value( "column" ).toInt( -1 );
+        const auto width = location.value( "width" ).toInt( 1 );
+        if ( column < 0 || width < 1 || row >= logData_->getNbLine() )
+            return false;
+        logMainView_->selectOffset( FilePosition( row, LineColumn( column ) ), LineLength( width ) );
+        return true;
+    }
+
+    const auto position = logData_->positionAtOffset( offset );
+    if ( !position )
+        return false;
+    logMainView_->selectOffset( *position, 1_length );
+    return true;
+}
+
+void CrawlerWidget::goToOffset()
+{
+    if ( isLoading() )
+        return;
+    const auto size = offsetSize();
+    const auto title = tr( "Go to offset" );
+    if ( size <= 0 ) {
+        QMessageBox::information( this, title, tr( "The file is empty." ) );
+        return;
+    }
+    const auto label = plugins_.main.loadsFiles() && !plugins_.main.offsetsInSource
+                           ? tr( "Byte offset in the displayed text" ) : tr( "Byte offset" );
+    const auto prompt = tr( "%1 (0 to %2, decimal or hex with 0x)" ).arg( label ).arg( size - 1 );
+    QInputDialog dialog( this );
+    dialog.setWindowTitle( title );
+    dialog.setLabelText( prompt );
+    while ( dialog.exec() == QDialog::Accepted ) {
+        if ( jumpToOffset( dialog.textValue() ) )
+            break;
+        dialog.setLabelText( tr( "Invalid offset. " ) + prompt );
+    }
+}
+
+void CrawlerWidget::setFieldText( const QString& text )
+{
+    fieldEdit_->setText( text );
+}
+
+void CrawlerWidget::goToSourceLine( LineNumber line )
+{
+    if ( isLoading() )
+        pendingLine_ = line;
+    else
+        showSourceLine( line );
+}
+
+void CrawlerWidget::showSourceLine( LineNumber line )
+{
+    const auto count = logData_->getNbLine();
+    if ( count == 0_lcount )
+        return;
+    // The file can be shorter than when it was searched.
+    logMainView_->selectAndDisplayLine( std::min( line, LineNumber( count.get() - 1 ) ) );
+    logMainView_->setFocus();
 }
 
 void CrawlerWidget::goToLine()
@@ -340,6 +527,8 @@ void CrawlerWidget::doSetViewContext( const QString& view_context )
 
     const auto context = CrawlerWidgetContext{ view_context };
 
+    if ( originalFile_.isEmpty() )
+        plugins_ = context.plugins();
     setSizes( context.sizes() );
     matchCaseButton_->setChecked( !context.ignoreCase() );
     useRegexpButton_->setChecked( context.useRegexp() );
@@ -351,7 +540,8 @@ void CrawlerWidget::doSetViewContext( const QString& view_context )
     searchRefreshChangedHandler( context.autoRefresh() );
 
     const auto& config = Configuration::get();
-    logMainView_->followSet( context.followFile() && config.anyFileWatchEnabled() );
+    logMainView_->followSet( !plugins_.main.loadsFiles() && context.followFile()
+                             && config.anyFileWatchEnabled() );
 
     const auto savedMarks = context.marks();
     std::transform( savedMarks.cbegin(), savedMarks.cend(), std::back_inserter( savedMarkedLines_ ),
@@ -363,7 +553,7 @@ std::shared_ptr<const ViewContextInterface> CrawlerWidget::doGetViewContext() co
     auto context = std::make_shared<const CrawlerWidgetContext>(
         sizes(), ( !matchCaseButton_->isChecked() ), searchRefreshButton_->isChecked(),
         logMainView_->isFollowEnabled(), useRegexpButton_->isChecked(), inverseButton_->isChecked(),
-        booleanButton_->isChecked(), logFilteredData_->getMarks() );
+        booleanButton_->isChecked(), logFilteredData_->getMarks(), plugins_ );
 
     return static_cast<std::shared_ptr<const ViewContextInterface>>( context );
 }
@@ -374,7 +564,10 @@ std::shared_ptr<const ViewContextInterface> CrawlerWidget::doGetViewContext() co
 
 void CrawlerWidget::startNewSearch()
 {
-    if ( keepSearchResultsButton_->isChecked() ) {
+    if ( loadingInProgress_ )
+        return;
+    const bool native = usingNativeSearch();
+    if ( native && keepSearchResultsButton_->isChecked() ) {
         keepSearchResultsButton_->setChecked( false );
 
         logFilteredData_->interruptSearch();
@@ -396,8 +589,10 @@ void CrawlerWidget::startNewSearch()
         applyConfiguration();
     }
 
-    tabbedFilteredView_->setTabText( tabbedFilteredView_->currentIndex(),
-                                     "Find \"" + searchLineEdit_->currentText() + "\"" );
+    if ( native ) {
+        tabbedFilteredView_->setTabText( tabbedFilteredView_->currentIndex(),
+                                         "Find \"" + searchLineEdit_->currentText() + "\"" );
+    }
 
     // Record the search line in the recent list
     // (reload the list first in case another glogg changed it)
@@ -407,8 +602,301 @@ void CrawlerWidget::startNewSearch()
 
     // Update the SearchLine (history)
     updateSearchCombo();
-    // Call the private function to do the search
-    replaceCurrentSearch( searchLineEdit_->currentText() );
+    if ( native )
+        replaceCurrentSearch( searchLineEdit_->currentText() );
+    else
+        runPythonFilter( searchLineEdit_->currentText() );
+}
+
+void CrawlerWidget::setSearchRunning( bool running )
+{
+    stopButton_->setEnabled( running );
+    stopButton_->setVisible( running );
+    searchButton_->setVisible( !running );
+    clearButton_->setVisible( !running );
+    // While Stop is active the main window owns the Cancel shortcut.
+    const auto cancel = shortcuts_.find( QKeySequence( QKeySequence::Cancel ).toString() );
+    if ( cancel != shortcuts_.end() )
+        cancel->second->setEnabled( !running );
+    Q_EMIT searchRunningChanged( running );
+}
+
+bool CrawlerWidget::usingNativeSearch() const
+{
+    return plugins_.filter.path.isEmpty();
+}
+
+PluginServer* CrawlerWidget::serverFor( const PluginInfo& plugin )
+{
+    if ( server_ && server_->script() == plugin.path )
+        return server_.get();
+    server_ = std::make_unique<PluginServer>();
+    connect( server_.get(), &PluginServer::failed, this, [ this ]( const QString& error ) {
+        if ( loadingInProgress_ ) {
+            loadError_ = error;
+            loadingInProgress_ = false;
+            Q_EMIT loadingFinished( LoadingStatus::Interrupted );
+        }
+        else {
+            setSearchRunning( false );
+            pluginMessage_->setText( error );
+            pluginMessage_->show();
+        }
+    } );
+    connect( server_.get(), &PluginServer::selectLineRequested, this, [ this ]( int row ) {
+        if ( row < 0 || isLoading() || !server_ || plugins_.main.path != server_->script() )
+            return;
+        const auto line = LineNumber( static_cast<uint64_t>( row ) );
+        if ( line < logData_->getNbLine() )
+            logMainView_->selectAndDisplayLine( line );
+    } );
+    connect( server_.get(), &PluginServer::openFileRequested, this,
+             [ this ]( const QString& path, int line ) {
+                 if ( !server_ || plugins_.filter.path != server_->script() )
+                     return;
+                 // A relative path refers to the folder of the file that was opened.
+                 const QDir base( QFileInfo( originalFile_ ).absolutePath() );
+                 const QFileInfo file( QDir::isAbsolutePath( path ) ? path : base.filePath( path ) );
+                 if ( file.isFile() )
+                     Q_EMIT openFileRequested( QDir::cleanPath( file.absoluteFilePath() ),
+                                               LineNumber( static_cast<uint64_t>( std::max( line, 0 ) ) ) );
+             } );
+    connect( server_.get(), &PluginServer::query, this, [ this ]( const QString& pattern ) {
+        if ( !isSearching() && !isLoading() && server_ && plugins_.filter.path == server_->script() ) {
+            searchLineEdit_->setEditText( pattern );
+            startNewSearch();
+        }
+    }, Qt::QueuedConnection );
+    return server_.get();
+}
+
+void CrawlerWidget::showPluginGui()
+{
+    const auto& filter = plugins_.filter;
+    if ( filter.server && !isLoading() && !isSearching() )
+        serverFor( filter )->request( filter, "gui", filter.type == PluginInfo::Type::Both || filter.activates
+                                     ? originalFile_ : logData_->fileName(), {}, nullptr, currentLineNumber_ );
+}
+
+void CrawlerWidget::setFilterPlugin( const PluginInfo& filter )
+{
+    if ( !filter.path.isEmpty() && !filter.filters( plugins_.main.path ) )
+        return;
+    if ( server_ && server_->script() != filter.path && server_->script() != plugins_.main.path )
+        server_.reset();
+    plugins_.filter = filter;
+    filterPluginLabel_->setText( filter.name );
+    filterPluginLabel_->setToolTip( filter.path );
+    filterPluginLabel_->setVisible( !usingNativeSearch() );
+    fieldEdit_->setVisible( !filter.field.isEmpty() );
+    fieldEdit_->setPlaceholderText( filter.field );
+    fieldEdit_->setToolTip( filter.field );
+    logFilteredData_->interruptSearch();
+    searchState_.stopSearch();
+    searchLineEdit_->lineEdit()->setPlaceholderText( filter.hint );
+    clearPythonFilter();
+
+    const bool native = usingNativeSearch();
+    logMainView_->setNativeSearchActionsVisible( native );
+    changeFilteredViewVisibility( visibilityBox_->currentIndex() );
+    const bool showOptions = native || filter.searchOptions;
+    matchCaseButton_->setVisible( showOptions );
+    useRegexpButton_->setVisible( showOptions );
+    inverseButton_->setVisible( native );
+    booleanButton_->setVisible( native );
+    searchRefreshButton_->setVisible( native );
+    keepSearchResultsButton_->setVisible( native );
+    predefinedFilters_->setVisible( native );
+    if ( native )
+        tabbedFilteredView_->show();
+    searchInfoLine_->hideGauge();
+    searchInfoLine_->hide();
+    if ( native ) {
+        filteredView_->updateData();
+        printSearchInfoMessage( logFilteredData_->getNbMatches() );
+    }
+    searchLineEdit_->setFocus();
+}
+
+void CrawlerWidget::clearPythonFilter()
+{
+    logMainView_->setWordSpans( {} );
+    sequenceSpans_.clear();
+    if ( pluginView_ ) {
+        // Unregister QuickFind before destroying the view and its indexed data.
+        auto oldView = std::move( pluginView_ );
+        if ( qfSavedFocus_ == oldView.get() )
+            qfSavedFocus_ = nullptr;
+        Q_EMIT filteredViewChanged();
+    }
+    pluginRows_.reset();
+    logFilteredData_->setPluginMatches( usingNativeSearch() ? nullptr
+                                                           : std::make_shared<SearchResultArray>() );
+    overview_.updateData( logData_->getNbLine() );
+    logMainView_->forceRefresh();
+    if ( pluginResult_ ) {
+        if ( server_ && server_->busy() )
+            server_.reset();
+        if ( pythonFilter_ ) {
+            pythonFilter_->setParent( this );
+            pythonFilter_.release()->cancel();
+        }
+        pluginResult_->disconnect( this );
+        pluginResult_->interruptLoading();
+        pluginResult_->setParent( this );
+        pluginResult_.release()->deleteLater();
+    }
+    setSearchRunning( false );
+    const auto& filter = plugins_.filter;
+    pluginMessage_->setText( filter.hint.isEmpty()
+                                 ? tr( "Enter a filter and press Return to run %1 on the whole file." )
+                                       .arg( filter.name )
+                                 : filter.hint );
+    pluginMessage_->setVisible( !usingNativeSearch() );
+    refreshPluginRows();
+}
+
+void CrawlerWidget::runPythonFilter( const QString& pattern )
+{
+    clearPythonFilter();
+    if ( pattern.isEmpty() )
+        return;
+    const auto& filter = plugins_.filter;
+    setSearchRunning( true );
+    pluginMessage_->setText( tr( "Running %1…" ).arg( filter.name ) );
+    pluginResult_ = std::make_unique<LogData>();
+    connect( pluginResult_.get(), &LogData::loadingFinished, this, [ this ]( LoadingStatus status ) {
+        if ( status == LoadingStatus::Successful && pluginResult_->getNbLine() != 0_lcount ) {
+            indexPluginMatches( 0_lnum, std::make_shared<SearchResultArray>() );
+            return;
+        }
+        setSearchRunning( false );
+        pluginMessage_->setText( status == LoadingStatus::Successful
+                                     ? tr( "No output." ) : tr( "Could not load plugin output." ) );
+    } );
+    // A paired filter understands the original bytes. Other filters see exactly
+    // the same rows as native search, even on a converted document.
+    // An interactive plugin works on the file that was opened, not on a snapshot.
+    const auto input = filter.type == PluginInfo::Type::Both || filter.activates
+                           ? originalFile_ : logData_->fileName();
+    if ( filter.server ) {
+        QJsonObject options;
+        if ( !filter.field.isEmpty() )
+            options.insert( "field", fieldEdit_->text().trimmed() );
+        if ( filter.searchOptions ) {
+            options.insert( "matchCase", matchCaseButton_->isChecked() );
+            options.insert( "regex", useRegexpButton_->isChecked() );
+        }
+        serverFor( filter )->request( filter, "filter", input, pattern, pluginResult_.get(), 0_lnum,
+                                      options );
+        return;
+    }
+    pythonFilter_ = std::make_unique<PythonPlugin>();
+    connect( pythonFilter_.get(), &PythonPlugin::failed, this, [ this ]( const QString& error ) {
+        setSearchRunning( false );
+        pluginMessage_->setText( error );
+    } );
+    pythonFilter_->start( filter, PythonPlugin::Mode::Filter, input, pattern, *pluginResult_,
+                          logData_->getDisplayEncoding(), matchCaseButton_->isChecked(),
+                          useRegexpButton_->isChecked() );
+}
+
+void CrawlerWidget::indexPluginMatches( LineNumber first, std::shared_ptr<SearchResultArray> matches )
+{
+    // Read numbered output in batches. Yield to Stop and discard callbacks from
+    // replaced jobs. The original prefix is stripped only for display.
+    const auto count = pluginResult_->getNbLine();
+    const auto batch = std::min( 1024_lcount, LinesCount( count.get() - first.get() ) );
+    auto raw = pluginResult_->getLinesRaw( first, batch );
+    const auto prefix = raw.prefilterPattern;
+    if ( !prefix.pattern().isEmpty() ) {
+        raw.prefilterPattern = {};
+        const auto limit = logData_->getNbLine().get();
+        for ( const auto& text : raw.decodeLines() ) {
+            const auto match = prefix.match( text );
+            const auto number = match.captured( 1 ).toULongLong();
+            if ( number == 0 || number > limit )
+                continue;
+            matches->add( static_cast<uint64_t>( number - 1 ) );
+            // Sequence rows carry UTF-16 start:length pairs in the hidden prefix.
+            if ( match.lastCapturedIndex() >= 2 && match.capturedLength( 2 ) > 0 ) {
+                auto& spans = sequenceSpans_[ number - 1 ];
+                const auto pairs = match.captured( 2 ).split( ',' );
+                for ( const auto& pair : pairs )
+                    spans.append( qMakePair( pair.section( ':', 0, 0 ).toInt(),
+                                             pair.section( ':', 1, 1 ).toInt() ) );
+            }
+        }
+        if ( first + batch < count ) {
+            QPointer<LogData> job = pluginResult_.get();
+            QTimer::singleShot( 0, this, [ this, job, first, batch, matches ] {
+                if ( job && job == pluginResult_.get() )
+                    indexPluginMatches( first + batch, matches );
+            } );
+            return;
+        }
+    }
+    setSearchRunning( false );
+    showPluginOutput( matches );
+}
+
+void CrawlerWidget::showPluginOutput( std::shared_ptr<const SearchResultArray> matches )
+{
+    logFilteredData_->setPluginMatches( matches );
+    overview_.updateData( logData_->getNbLine() );
+    logMainView_->forceRefresh();
+    pluginRows_ = std::make_shared<PluginRows>( *logData_, *pluginResult_,
+                                                plugins_.filter.ascending, matches );
+    pluginView_ = std::make_unique<PluginOutputView>( pluginRows_.get(), quickFindPattern_.get() );
+    auto* view = pluginView_.get();
+    if ( !sequenceSpans_.isEmpty() ) {
+        logMainView_->setWordSpans( [ this ]( LineNumber row ) {
+            return sequenceSpans_.value( row.get() );
+        } );
+        view->setWordSpans( [ this ]( LineNumber row ) {
+            const auto source = pluginRows_->sourceLine( row );
+            return source ? sequenceSpans_.value( source->get() ) : AbstractLogView::WordSpans{};
+        } );
+    }
+    pluginMessage_->hide();
+    pluginMessage_->parentWidget()->layout()->addWidget( view );
+    connect( view, &AbstractLogView::newSelection, this, [ this ]( LineNumber outputLine ) {
+        const auto line = pluginRows_->sourceLine( outputLine );
+        if ( line && *line < logData_->getNbLine() )
+            logMainView_->selectAndDisplayLine( *line );
+    } );
+    connect( view, &AbstractLogView::markLines, this, [ this ]( const klogg::vector<LineNumber>& lines ) {
+        klogg::vector<LineNumber> source;
+        for ( auto index : lines ) {
+            if ( auto line = pluginRows_->sourceLine( index ) )
+                source.push_back( *line );
+        }
+        std::sort( source.begin(), source.end() );
+        source.erase( std::unique( source.begin(), source.end() ), source.end() );
+        if ( !source.empty() )
+            markLinesFromMain( source );
+    } );
+    refreshPluginRows();
+    view->setLineNumbersVisible( Configuration::get().filteredLineNumbersVisible() );
+    view->updateFont( filteredView_->font() );
+    view->textWrapSet( isTextWrapEnabled() );
+    view->registerShortcuts();
+    view->updateData();
+    view->setQuickHighlighters( colorLabelsManager_.colorLabels() );
+    connectResultViewSlots( view );
+    if ( plugins_.filter.server && plugins_.filter.activates ) {
+        // The plugin decides what a row means and answers with commands.
+        connect( view, &AbstractLogView::lineActivated, this, [ this ]( LineNumber row ) {
+            const auto& filter = plugins_.filter;
+            if ( !pluginRows_ || isSearching() || filter.path.isEmpty() )
+                return;
+            serverFor( filter )->request( filter, "activate", originalFile_, searchLineEdit_->currentText(),
+                                          nullptr, 0_lnum,
+                                          { { "row", static_cast<qint64>( row.get() ) },
+                                            { "text", pluginRows_->getLineString( row ) } } );
+        } );
+    }
+    Q_EMIT filteredViewChanged();
 }
 
 void CrawlerWidget::updatePredefinedFiltersWidget()
@@ -419,6 +907,11 @@ void CrawlerWidget::updatePredefinedFiltersWidget()
 
 void CrawlerWidget::stopSearch()
 {
+    if ( pluginResult_ ) {
+        clearPythonFilter();
+        pluginMessage_->setText( tr( "Plugin stopped." ) );
+        return;
+    }
     logFilteredData_->interruptSearch();
     searchState_.stopSearch();
     printSearchInfoMessage();
@@ -483,17 +976,16 @@ void CrawlerWidget::updateFilteredView( LinesCount nbMatches, int progress,
 {
     LOG_DEBUG << "updateFilteredView received.";
 
+    if ( !usingNativeSearch() )
+        return;
+
     searchInfoLine_->show();
 
     if ( progress == 100 ) {
         // Searching done
         printSearchInfoMessage( nbMatches );
         searchInfoLine_->hideGauge();
-        // De-activate the stop button
-        stopButton_->setEnabled( false );
-        stopButton_->hide();
-        searchButton_->show();
-        clearButton_->show();
+        setSearchRunning( false );
     }
     else {
         // Search in progress
@@ -528,7 +1020,7 @@ void CrawlerWidget::updateFilteredView( LinesCount nbMatches, int progress,
         }
 
         // Also update the top window for the coloured bullets.
-        update();
+        logMainView_->forceRefresh();
     }
 
     // Try to restore the filtered window selection close to where it was
@@ -586,6 +1078,7 @@ void CrawlerWidget::markLinesFromMain( const klogg::vector<LineNumber>& lines )
         }
     }
 
+    refreshPluginRows();
     // Recompute the content of both window.
     filteredView_->updateData();
     logMainView_->updateData();
@@ -642,11 +1135,15 @@ void CrawlerWidget::applyConfiguration()
 
     logMainView_->setLineNumbersVisible( config.mainLineNumbersVisible() );
 
-    const auto isFollowModeAllowed = config.anyFileWatchEnabled();
+    const auto isFollowModeAllowed = !plugins_.main.loadsFiles() && config.anyFileWatchEnabled();
     logMainView_->allowFollowMode( isFollowModeAllowed );
     overview_.setVisible( config.isOverviewVisible() );
     logMainView_->refreshOverview();
     logMainView_->updateFont( font );
+    if ( pluginView_ ) {
+        pluginView_->setLineNumbersVisible( config.filteredLineNumbersVisible() );
+        pluginView_->updateFont( font );
+    }
 
     for ( auto i = 0; i < tabbedFilteredView_->count(); ++i ) {
         auto fv = qobject_cast<FilteredView*>( tabbedFilteredView_->widget( i ) );
@@ -674,7 +1171,8 @@ void CrawlerWidget::enteringQuickFind()
     // Remember who had the focus (only if it is one of our views)
     QWidget* focus_widget = QApplication::focusWidget();
 
-    if ( ( focus_widget == logMainView_ ) || ( focus_widget == filteredView_ ) )
+    if ( focus_widget == logMainView_ || focus_widget == filteredView_
+         || focus_widget == pluginView_.get() )
         qfSavedFocus_ = focus_widget;
     else
         qfSavedFocus_ = nullptr;
@@ -699,13 +1197,8 @@ void CrawlerWidget::loadingFinishedHandler( LoadingStatus status )
     // logMainView_->updateData( logData_, topLine );
     logMainView_->updateData();
 
-    // Shall we Forbid starting a search when loading in progress?
-    // searchButton_->setEnabled( false );
-
-    // searchButton_->setEnabled( true );
-
     // See if we need to auto-refresh the search
-    if ( searchState_.isAutorefreshAllowed() ) {
+    if ( usingNativeSearch() && searchState_.isAutorefreshAllowed() ) {
         searchEndLine_ = LineNumber( logData_->getNbLine().get() );
         if ( searchState_.isFileTruncated() )
             // We need to restart the search
@@ -732,6 +1225,25 @@ void CrawlerWidget::loadingFinishedHandler( LoadingStatus status )
     }
 
     loadingInProgress_ = false;
+    if ( pendingLine_ ) {
+        const auto line = *pendingLine_;
+        pendingLine_.reset();
+        // Wait until the window has shown and sized the document.
+        if ( status == LoadingStatus::Successful )
+            QTimer::singleShot( 0, this, [ this, line ] { showSourceLine( line ); } );
+    }
+    if ( editedLine_ ) {
+        if ( status == LoadingStatus::Successful && *editedLine_ < logData_->getNbLine() )
+            logMainView_->selectAndDisplayLine( *editedLine_ );
+        editedLine_.reset();
+        if ( status == LoadingStatus::Successful && !searchLineEdit_->currentText().isEmpty() ) {
+            if ( usingNativeSearch() )
+                replaceCurrentSearch( searchLineEdit_->currentText() );
+            else
+                runPythonFilter( searchLineEdit_->currentText() );
+        }
+    }
+    refreshPluginRows();
     Q_EMIT loadingFinished( status );
 }
 
@@ -739,6 +1251,8 @@ void CrawlerWidget::fileChangedHandler( MonitoredFileStatus status )
 {
     // Handle the case where the file has been truncated
     if ( status == MonitoredFileStatus::Truncated ) {
+        if ( pluginResult_ )
+            clearPythonFilter();
         // Clear all marks (TODO offer the option to keep them)
         logFilteredData_->clearMarks();
         if ( !searchInfoLine_->text().isEmpty() ) {
@@ -756,6 +1270,8 @@ void CrawlerWidget::fileChangedHandler( MonitoredFileStatus status )
 // Returns a pointer to the window in which the search should be done
 AbstractLogView* CrawlerWidget::activeView() const
 {
+    if ( pluginView_ && pluginView_->hasFocus() )
+        return pluginView_.get();
     QWidget* activeView;
 
     // Search in the window that has focus, or the window where 'Find' was
@@ -827,11 +1343,36 @@ void CrawlerWidget::searchTextChangeHandler( QString )
     updatePredefinedFiltersWidget();
 }
 
+void CrawlerWidget::refreshPluginRows()
+{
+    if ( usingNativeSearch() )
+        return;
+    using Flags = LogFilteredData::VisibilityFlags;
+    const auto flags = visibilityModel_->item( visibilityBox_->currentIndex() )
+                           ->data().value<FilteredView::Visibility>();
+    const bool marks = flags.testFlag( Flags::Marks );
+    const bool matches = flags.testFlag( Flags::Matches );
+    const bool nativeMarks = !matches || ( !pluginView_ && marks && logFilteredData_->getNbMarks() > 0_lcount );
+    if ( nativeMarks )
+        filteredView_->setVisibility( Flags::Marks );
+    tabbedFilteredView_->setVisible( nativeMarks );
+    if ( pluginView_ ) {
+        pluginRows_->setMarks( logFilteredData_->getMarks(), marks && matches );
+        pluginView_->setVisible( matches );
+        pluginView_->updateData();
+    }
+    pluginMessage_->setVisible( !pluginView_ && matches );
+}
+
 void CrawlerWidget::changeFilteredViewVisibility( int index )
 {
     QStandardItem* item = visibilityModel_->item( index );
     auto visibility = item->data().value<FilteredView::Visibility>();
 
+    if ( !usingNativeSearch() ) {
+        refreshPluginRows();
+        return;
+    }
     filteredView_->setVisibility( visibility );
 
     if ( logFilteredData_->getNbLine() > 0_lcount ) {
@@ -908,7 +1449,7 @@ void CrawlerWidget::excludeFromSearch( const QString& searchString )
 
 void CrawlerWidget::replaceSearch( const QString& searchString )
 {
-    setSearchPattern( escapeSearchPattern( searchString ) );
+    setSearchPattern( usingNativeSearch() ? escapeSearchPattern( searchString ) : searchString );
 }
 
 void CrawlerWidget::setSearchPattern( const QString& searchPattern )
@@ -1124,9 +1665,21 @@ void CrawlerWidget::setup()
 
     predefinedFilters_ = new PredefinedFiltersComboBox( this );
 
+    filterPluginLabel_ = new QLabel;
+    filterPluginLabel_->setTextFormat( Qt::PlainText );
+    filterPluginLabel_->hide();
+    stopButton_->setToolTip( tr( "Stop search" ) );
+
+    // A plugin can ask for a second input, such as the folder to search.
+    fieldEdit_ = new QLineEdit;
+    fieldEdit_->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Minimum );
+    fieldEdit_->hide();
+    connect( fieldEdit_, &QLineEdit::returnPressed, searchButton_, &QToolButton::click );
+
     auto* searchLineLayout = new QHBoxLayout;
     searchLineLayout->setContentsMargins( 2, 2, 2, 2 );
 
+    searchLineLayout->addWidget( filterPluginLabel_ );
     searchLineLayout->addWidget( visibilityBox_ );
     searchLineLayout->addWidget( matchCaseButton_ );
     searchLineLayout->addWidget( useRegexpButton_ );
@@ -1135,6 +1688,7 @@ void CrawlerWidget::setup()
     searchLineLayout->addWidget( searchRefreshButton_ );
     searchLineLayout->addWidget( predefinedFilters_ );
     searchLineLayout->addWidget( searchLineEdit_ );
+    searchLineLayout->addWidget( fieldEdit_ );
     searchLineLayout->addWidget( clearButton_ );
     searchLineLayout->addWidget( searchButton_ );
     searchLineLayout->addWidget( keepSearchResultsButton_ );
@@ -1151,6 +1705,14 @@ void CrawlerWidget::setup()
     auto* bottomMainLayout = new QVBoxLayout;
     bottomMainLayout->addLayout( searchLineLayout );
     bottomMainLayout->addWidget( tabbedFilteredView_ );
+    pluginMessage_ = new QLabel;
+    pluginMessage_->setTextFormat( Qt::PlainText );
+    pluginMessage_->setAlignment( Qt::AlignCenter );
+    pluginMessage_->setTextInteractionFlags( Qt::TextSelectableByMouse );
+    pluginMessage_->setWordWrap( true );
+    pluginMessage_->setSizePolicy( QSizePolicy::Ignored, QSizePolicy::Ignored );
+    pluginMessage_->hide();
+    bottomMainLayout->addWidget( pluginMessage_, 1 );
     bottomMainLayout->setContentsMargins( 2, 2, 2, 2 );
     bottomWindow->setLayout( bottomMainLayout );
 
@@ -1203,13 +1765,13 @@ void CrawlerWidget::setup()
     connect( visibilityBox_, QOverload<int>::of( &QComboBox::currentIndexChanged ), this,
              &CrawlerWidget::changeFilteredViewVisibility );
 
-    connect( logMainView_, &LogMainView::newSelection,
-             [ this ]( auto ) { logMainView_->update(); } );
-
     connect( logMainView_, &LogMainView::newSelection, this,
              &CrawlerWidget::updateLineNumberHandler );
 
     connect( logMainView_, &LogMainView::markLines, this, &CrawlerWidget::markLinesFromMain );
+    connect( logMainView_, &AbstractLogView::editLineRequested, this, &CrawlerWidget::editSourceLine,
+             Qt::QueuedConnection );
+    connect( logMainView_, &AbstractLogView::goToOffsetRequested, this, &CrawlerWidget::goToOffset );
 
     connect( logMainView_, &LogMainView::highlightersChange, this,
              &CrawlerWidget::applyConfiguration );
@@ -1229,6 +1791,7 @@ void CrawlerWidget::setup()
              &CrawlerWidget::followModeChanged );
 
     connect( this, &CrawlerWidget::textWrapSet, logMainView_, &LogMainView::textWrapSet );
+    connect( logMainView_, &LogMainView::unwrapRequested, this, [ this ] { Q_EMIT textWrapSet( false ); } );
 
     // Detect activity in the views
     connect( logMainView_, &LogMainView::activity, this, &CrawlerWidget::activityDetected );
@@ -1359,27 +1922,24 @@ void CrawlerWidget::changeFontSize( bool increase )
         fontConfig.setMainFont( newFont );
         logMainView_->updateFont( newFont );
         filteredView_->updateFont( newFont );
+        if ( pluginView_ )
+            pluginView_->updateFont( newFont );
     }
 }
 
 void CrawlerWidget::connectAllFilteredViewSlots( FilteredView* view )
 {
-    connect( view, &FilteredView::newSelection, view, [ view ]( auto ) { view->update(); } );
+    connectResultViewSlots( view );
 
     connect( view, &FilteredView::newSelection, this, &CrawlerWidget::jumpToMatchingLine );
 
     connect( view, &FilteredView::markLines, this, &CrawlerWidget::markLinesFromFiltered );
-
-    connect( view, &FilteredView::highlightersChange, this, &CrawlerWidget::applyConfiguration );
 
     connect( view, QOverload<const QString&>::of( &FilteredView::addToSearch ), this,
              &CrawlerWidget::addToSearch );
 
     connect( view, QOverload<const QString&>::of( &FilteredView::excludeFromSearch ), this,
              &CrawlerWidget::excludeFromSearch );
-
-    connect( view, QOverload<const QString&>::of( &FilteredView::replaceSearch ), this,
-             &CrawlerWidget::replaceSearch );
 
     connect( view, &FilteredView::mouseHoveredOverLine, this,
              &CrawlerWidget::mouseHoveredOverMatch );
@@ -1391,18 +1951,38 @@ void CrawlerWidget::connectAllFilteredViewSlots( FilteredView* view )
 
     connect( view, &FilteredView::followModeChanged, this, &CrawlerWidget::followModeChanged );
 
-    connect( this, &CrawlerWidget::textWrapSet, view, &FilteredView::textWrapSet );
-
-    connect( view, &FilteredView::activity, this, &CrawlerWidget::activityDetected );
-
     connect( view, &FilteredView::changeSearchLimits, this, &CrawlerWidget::setSearchLimits );
 
-    connect( view, &FilteredView::saveDefaultSplitterSizes, this,
+    connect( view, &FilteredView::clearSearchLimits, this, &CrawlerWidget::clearSearchLimits );
+}
+
+void CrawlerWidget::connectResultViewSlots( AbstractLogView* view )
+{
+    connect( view, &AbstractLogView::editLineRequested, this, [ this, view ]( LineNumber row ) {
+        OptionalLineNumber line;
+        if ( view == pluginView_.get() )
+            line = pluginRows_->sourceLine( row );
+        else
+            line = logFilteredData_->getMatchingLineNumber( row );
+        if ( line )
+            QTimer::singleShot( 0, this, [ this, line ] { editSourceLine( *line ); } );
+        else
+            QMessageBox::information( this, tr( "Edit line" ), tr( "No source line for this result." ) );
+    } );
+    connect( view, &AbstractLogView::goToOffsetRequested, this, &CrawlerWidget::goToOffset );
+    connect( view, &AbstractLogView::highlightersChange, this, &CrawlerWidget::applyConfiguration );
+
+    connect( view, QOverload<const QString&>::of( &AbstractLogView::replaceSearch ), this,
+             &CrawlerWidget::replaceSearch );
+
+    connect( this, &CrawlerWidget::textWrapSet, view, &AbstractLogView::textWrapSet );
+
+    connect( view, &AbstractLogView::activity, this, &CrawlerWidget::activityDetected );
+
+    connect( view, &AbstractLogView::saveDefaultSplitterSizes, this,
              &CrawlerWidget::saveSplitterSizes );
 
-    connect( view, &FilteredView::changeFontSize, this, &CrawlerWidget::changeFontSize );
-
-    connect( view, &FilteredView::clearSearchLimits, this, &CrawlerWidget::clearSearchLimits );
+    connect( view, &AbstractLogView::changeFontSize, this, &CrawlerWidget::changeFontSize );
 
     connect( view, &AbstractLogView::addColorLabel, this,
              &CrawlerWidget::addColorLabelToSelection );
@@ -1413,13 +1993,14 @@ void CrawlerWidget::connectAllFilteredViewSlots( FilteredView* view )
     connect( view, &AbstractLogView::replaceScratchpadWithSelection, this,
              [ view, this ]() { Q_EMIT replaceDataInScratchpad( view->getSelectedText() ); } );
 
-    connect( view, &FilteredView::exitView, logMainView_,
-             QOverload<>::of( &LogMainView::setFocus ) );
-
     connect( view, &AbstractLogView::clearColorLabels, this, &CrawlerWidget::clearColorLabels );
 
-    connect( logMainView_, &LogMainView::exitView, view,
-             QOverload<>::of( &FilteredView::setFocus ) );
+    if ( view != logMainView_ ) {
+        connect( view, &AbstractLogView::exitView, logMainView_,
+                 QOverload<>::of( &AbstractLogView::setFocus ) );
+        connect( logMainView_, &AbstractLogView::exitView, view,
+                 QOverload<>::of( &AbstractLogView::setFocus ) );
+    }
 }
 
 void CrawlerWidget::registerShortcuts()
@@ -1517,6 +2098,8 @@ void CrawlerWidget::registerShortcuts()
                                           }
                                       } );
 
+    shortcuts_.at( exitSearchKeySequence.toString() )->setEnabled( !isSearching() );
+
     std::array<std::string, 9> colorLables = {
         ShortcutAction::LogViewAddColorLabel1, ShortcutAction::LogViewAddColorLabel2,
         ShortcutAction::LogViewAddColorLabel3, ShortcutAction::LogViewAddColorLabel4,
@@ -1541,6 +2124,8 @@ void CrawlerWidget::registerShortcuts()
 
     logMainView_->registerShortcuts();
     filteredView_->registerShortcuts();
+    if ( pluginView_ )
+        pluginView_->registerShortcuts();
 }
 
 void CrawlerWidget::loadIcons()
@@ -1599,11 +2184,7 @@ void CrawlerWidget::replaceCurrentSearch( const QString& searchText )
         auto isValidExpression = hsExpression.isValid();
 
         if ( isValidExpression ) {
-            // Activate the stop button
-            stopButton_->setEnabled( true );
-            stopButton_->show();
-            clearButton_->hide();
-            searchButton_->hide();
+            setSearchRunning( true );
             // Start a new asynchronous search
             logFilteredData_->runSearch( regexpPattern, searchStartLine_, searchEndLine_ );
             // Accept auto-refresh of the search
@@ -1661,6 +2242,8 @@ void CrawlerWidget::updateSearchCombo()
 // Print the search info message.
 void CrawlerWidget::printSearchInfoMessage( LinesCount nbMatches )
 {
+    if ( !usingNativeSearch() )
+        return;
     QString text;
 
     switch ( searchState_.getState() ) {
@@ -1750,6 +2333,8 @@ void CrawlerWidget::updateColorLabels(
 {
     logMainView_->setQuickHighlighters( labels );
     filteredView_->setQuickHighlighters( labels );
+    if ( pluginView_ )
+        pluginView_->setQuickHighlighters( labels );
 }
 
 //
@@ -1869,7 +2454,9 @@ void CrawlerWidgetContext::loadFromString( const QString& string )
 
 void CrawlerWidgetContext::loadFromJson( const QString& json )
 {
-    const auto properties = QJsonDocument::fromJson( json.toLatin1() ).toVariant().toMap();
+    const auto properties = QJsonDocument::fromJson( json.toUtf8() ).toVariant().toMap();
+    loaderPath_ = properties.value( "loaderPlugin" ).toString();
+    filterPath_ = properties.value( "filterPlugin" ).toString();
 
     if ( properties.contains( "S" ) ) {
         const auto sizes = properties.value( "S" ).toList();
@@ -1930,6 +2517,10 @@ QString CrawlerWidgetContext::toString() const
     properies[ "IR" ] = inverseRegexp_;
     properies[ "BC" ] = useBooleanCombination_;
     properies[ "M" ] = toVariantList( marks_ );
+    if ( !loaderPath_.isEmpty() )
+        properies[ "loaderPlugin" ] = loaderPath_;
+    if ( !filterPath_.isEmpty() )
+        properies[ "filterPlugin" ] = filterPath_;
 
     return QJsonDocument::fromVariant( properies ).toJson( QJsonDocument::Compact );
 }

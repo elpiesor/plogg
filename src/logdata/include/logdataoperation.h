@@ -76,13 +76,17 @@ class LogDataOperation {
 // Attaching a new file (change name + full index)
 class AttachOperation : public LogDataOperation {
   public:
-    explicit AttachOperation( const QString& fileName )
+    explicit AttachOperation( const QString& fileName, QTextCodec* forcedEncoding = nullptr )
         : LogDataOperation( fileName )
+        , forcedEncoding_( forcedEncoding )
     {
     }
 
   protected:
     void doStart( LogDataWorker& workerThread ) const override;
+
+  private:
+    QTextCodec* forcedEncoding_;
 };
 
 // Reindexing the current file

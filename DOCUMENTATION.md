@@ -168,6 +168,282 @@ or simple text search.
 It is possible to save the current search pattern as a predefined filter from
 search input context menu.
 
+### Editing a line
+
+Select a line and choose **Edit → Edit line…**, or right-click a line in
+either pane. A linked result opens the corresponding source line. Generated
+rows without source numbers cannot be edited from the results pane.
+
+Choose **Review changes**, check the destination and press **Save**.
+Cancel leaves the source untouched. Saving replaces the file atomically,
+so the directory must be writable and have room for a second copy.
+Use care with hard links, open log writers and extended file metadata.
+Reopen the file if the source changed while you were editing.
+
+* In JSON Viewer, change keys or scalar values while retaining the structure.
+  Editing requires UTF-8 JSON with unique keys. Untouched tokens retain
+  their original spelling and spacing, even in a single-line document.
+* In Hex view, edit byte pairs. Keep the same number of bytes in the row.
+* Main view plugins need an edit handler to map a change back to the source.
+
+### Go to offset
+
+Choose **Edit → Go to offset** or right-click in either pane. Offsets start
+at byte zero. Enter decimal digits or prefix hexadecimal digits with
+`0x` or `0X`. For example, `16` and `0x10` select the same byte.
+The main view highlights the character containing that byte, including
+multibyte characters. A line terminator appears as a highlighted end cell.
+For a very long wrapped line, klogg turns wrapping off if necessary to
+reveal the selection. Hex view selects the two hex digits of the original
+byte. Other converted views use byte offsets in their rendered UTF-8 text.
+
+### Python plugins
+
+Open **Plugins** and check a plugin. You can do this before opening a file
+or while viewing one. The menu shows which plugins are active on the current
+tab. The most recent choice also applies to newly opened files in that window.
+The toolbar identifies the main view plugin next to the file path. The search
+bar identifies the filter next to the query. A plugin that handles both
+appears in both places.
+
+A filter changes only the lower pane. Selecting a different main view
+reloads the original file. Choose **Plugins → Use built-in search** to search
+the displayed rows with klogg, or **Disable all plugins** to return to the
+original file and built-in search. **Stop** cancels a conversion or search.
+
+**Marks**, **Matches** and **Marks and matches** work with plugin filters.
+Mark a linked row in either pane. Combined mode preserves the transformed
+text of a matching row and adds missing marks in source order for bundled
+plugins. Custom plugins can reorder results, so extra marks follow their
+output. Generated rows without a source number cannot be marked.
+
+#### JSON Viewer
+
+Select **Plugins → JSON Viewer** to format one JSON document on opening.
+Opening a file leaves it unchanged. Each tab keeps its own formatted
+snapshot and reference index in memory until closed or reloaded. Use
+Reload after external edits. Plain queries match formatted text ignoring
+case. Try the following with
+`{"items":[{"id":42}],"userId":42,"link":{"$ref":"#/items/0"}}`.
+
+- `ref:42` finds references to ID 42.
+- `ref:#/items/0` finds pointer references and references to that object's
+  `id`, `_id` or `$id`.
+- `path:/items/0` displays the object's full range using JSON Pointer.
+
+Reference detection recognizes `$ref`, `ref`, `refs` and keys ending in
+`Id`, `ID`, `_id` or their plurals. It does not resolve external documents.
+Select a line and open **Plugins → JSON Explorer** (requires Tkinter).
+Double-click a node to select its opening line in the main view without changing the filter.
+Choose a node and press **Show object** or **Find references**. Click
+a result in klogg to navigate to its formatted source row.
+
+#### Open via SSH
+
+Choose **Plugins → Open via SSH…** and enter a URL such as
+`ssh://user@host:2222/var/log/app.log`. Host aliases and connection sharing
+follow the local OpenSSH configuration. Use a known host and noninteractive
+authentication such as an SSH agent. The remote system must support
+a POSIX shell and `cat`. The plugin downloads a local temporary snapshot.
+Reopen the URL to refresh it. **Edit line…** asks before updating the
+remote file and refreshing the local copy. Saving requires Python 3 on the
+host, directory write access and a writable regular file owned by the SSH
+user without hard links. The remote helper checks the downloaded content
+against the host before replacement. If the connection drops during a save,
+reopen the URL to check whether the remote file changed.
+
+#### Filters
+
+Select **Plugins → grep -C2**, enter a
+pattern such as `ERROR`, and press Return. The lower pane shows each match
+with up to two lines before and after it. Overlapping groups merge and
+`--` separates disjoint groups. Click a match or a context line to select
+it in the original log. Clicking a group separator leaves the selection
+unchanged. The bundled plugin uses grep's default case-sensitive basic
+regular expressions.
+
+Select **Plugins → Search in directory** to search a folder and all of its subfolders.
+You can do this in an empty klogg: it opens a blank tab with the search bar, and the
+folder starts as your home folder.
+Type the phrase in the search bar and, in the **Folder** box beside it, the folder
+to search. Leave the box empty to search the folder of the original file, or
+enter a path relative to that folder. The **Match case** and **Use regex**
+buttons apply: by default the text is literal and case is ignored, and with
+regex enabled it is a Python regular expression. Results look like the output of
+`grep -rin`: each row is `path:line:text`, with the path relative to the searched
+folder. Double-click a row to open the file in a new tab next to the current one,
+with the line selected. The new tab has no plugin, like any file opened without
+one, and the plugins remembered for the window are left as they were. If the file
+is already open, klogg switches to its tab and selects the
+line. A file shown in a converted view, such as Hex view, is only brought to the
+front. Binary files, symbolic links and files that cannot be read are skipped.
+The plugin is written in Python and uses the server protocol below.
+
+Five more filters work with UTF-8 logs. Click any result to jump to its
+source line.
+
+- **All words** finds every line containing all the space-separated terms,
+  in any order and ignoring case. Try `timeout server`.
+- **Word sequence** uses the crawler's **Match case** and **Use regex**
+  buttons. Double quotes group words into a single term. For example,
+  `"connection opened" error "connection closed"` shows all lines from
+  the opening phrase through the closing phrase when `error` occurs between
+  them. Each phrase matches within one line. Spaces inside quotes are
+  preserved. Use `\"` for a literal double quote.
+  With regex enabled, each term is a Python regular expression, as in
+  `"Connection (opened|established)" "Error code: \d+" "Connection closed"`.
+  Scanning resumes after the last term. Shared lines appear once and
+  incomplete sequences are skipped. Matched terms in both panes use the
+  Ctrl+F highlight color (yellow by default).
+- **Fold repeats** groups consecutive identical lines containing a literal
+  string such as `retry`. Each result shows the count and links to the
+  first line in the group.
+- **JSON field** extracts a value from each JSON log record, one record per
+  line. Try `http.status` for a nested field. Invalid records and records
+  without the field are skipped.
+- **Regex extract** lists each nonempty match of a Python regular expression.
+  If the expression contains a capture group, it lists the first group's
+  value instead. Try `id=(\d+)` to extract just the numbers.
+
+#### Hex view
+
+Choose **Plugins → Hex view** and open a binary file. The upper pane shows the
+original bytes in rows of 16, with a hexadecimal offset on the left and
+printable ASCII on the right. Dots stand for nonprintable bytes. The first conversion creates a temporary text file roughly
+five times the input size. Only confirmed edits change the original. Use Reload to
+regenerate the view after changes on disk. A filter such as **grep -C2**
+searches the rendered dump when selected in place of the Hex view filter.
+
+With the Hex view filter active, enter a query and press Return. Click a result to select
+its row in the upper pane. Matches spanning two rows show both rows.
+
+- `Hello` searches for the exact UTF-8 bytes of the text.
+- `DE AD BE EF`, `hex:DEADBEEF` and `hex:00` search for byte sequences.
+  Prefix a query with `text:` to force literal text, as in `text:DE AD`.
+- `@0x100:256` shows the rows covering 256 bytes from offset 0x100.
+  Offsets and lengths may be decimal or prefixed with `0x`. Omit the
+  length to show everything from that offset to the end of the file.
+
+#### Installing and writing plugins
+
+Plugins require Python 3.7 or later on PATH as `python3` (or `python` on
+Windows). Only **grep -C2** also requires `grep` with context support.
+Plugin filters search the whole input. Native search limits,
+options and automatic refresh do not apply. The result appears after the
+plugin exits and klogg indexes its temporary output file. Line numbers
+refer to the output, which may contain entirely new text. Use Stop to
+cancel a running filter.
+
+To add a plugin on Linux, save a trusted `.py` file in
+`~/.config/klogg/plugins/` (or `$XDG_CONFIG_HOME/klogg/plugins/`).
+Create the directory if needed. Scripts run with your user permissions.
+
+Opening **Plugins** reads metadata without running scripts. Each script
+must declare a literal `PLUGIN_TYPE` or it is omitted from the menu.
+
+| Declaration | Behavior |
+| --- | --- |
+| `PLUGIN_TYPE = "open"` | Receive a URL in `sys.argv[1]` and stream file bytes to stdout. |
+| `PLUGIN_TYPE = "main"` | Convert the original file to UTF-8 rows for the main view. |
+| `PLUGIN_TYPE = "filter"` | Filter the main view's file, including converted rows. |
+| `PLUGIN_TYPE = "both"` | Convert the original file and filter its bytes. Link results to the converted rows. |
+
+Set each declaration, including `PLUGIN_NAME`, on its own line in the first 8 KiB of
+the UTF-8 file. Use a single- or double-quoted string without escape
+sequences. If the name is missing, blank or an expression, the list shows
+the full filename. Hover over a menu entry to see its role and path.
+An optional `PLUGIN_HINT` string describes the search syntax.
+
+Optional declarations describe how klogg should treat a plugin. Bundled
+plugins use only these, so a script of your own can do the same.
+
+| Declaration | Behavior |
+| --- | --- |
+| `PLUGIN_ROWS = "numbered"` | Filter rows start with `N:` or `N-`, as in `*.numbered.py`. |
+| `PLUGIN_ROWS = "spans"` | Rows start with `N[start:length,...]:`. The spans are highlighted. |
+| `PLUGIN_ORDER = "ascending"` | Source line numbers never decrease, which speeds up combined marks. |
+| `PLUGIN_ENCODING = "source"` | The output keeps the encoding of the source. Otherwise it is UTF-8. |
+| `PLUGIN_NO_MATCH_EXIT = "1"` | This exit status without an error message means no output. |
+| `PLUGIN_EVENTS = "activate"` | A server filter is told about double-clicked rows. |
+| `PLUGIN_STANDALONE = "yes"` | The plugin needs no open file. Choosing it with nothing open opens an empty document to search from. |
+| `PLUGIN_FIELD = "Folder"` | Shows a second input with this placeholder beside the query. A server filter receives its text as `field`. |
+| `PLUGIN_SAVE = "patch"` | An open plugin that can write an edit back with `--save`. |
+| `PLUGIN_OFFSETS = "source"` | Go to offset counts bytes of the original file. The script answers `--locate`. |
+| `PLUGIN_EDIT_PROMPT = "plugin"` | The script answers `--edit-text` with the text to edit. |
+
+`--locate`, `--edit-text` and `--edit-line` run the script once with a JSON
+object on standard input and print a JSON object, or `{"error":"reason"}`.
+`--locate` receives `input` and `offset` and returns the zero-based `line`,
+the `column` and the `width` to select. `--edit-text` receives the rendered
+row as `before` and returns the `text` to edit and a `label` to show.
+
+To link output rows to the original log, name your script `*.numbered.py`
+and prefix each linked row with its one-based source line number followed
+by `:` or `-`, as in `grep -n`. klogg hides the prefix and uses it for
+navigation. Rows without a prefix and ordinary `.py` output are unlinked.
+For example, save this as `matches.numbered.py` for clickable literal
+matches in a UTF-8 log.
+
+```python
+import sys
+
+PLUGIN_TYPE = "filter"
+PLUGIN_NAME = "Literal matches"
+
+pattern = sys.argv[1]
+for number, line in enumerate(sys.stdin, 1):
+    if pattern in line:
+        print(f"{number}:{line}", end="")
+```
+
+A main or filter plugin can declare `PLUGIN_RUNTIME = "server"` to keep
+Python running for the tab. Read one UTF-8 JSON object per line from stdin.
+Commands include `mode` (`main`, `filter`, or `gui`), `input` and `pattern`.
+For main and filter commands, write UTF-8 rows to the provided `output` path,
+close it, then print and flush one line containing `{"ok":true}` or
+`{"error":"message"}`. Keep diagnostic output on stderr. Stop terminates
+an active server request. A later request starts a fresh process.
+
+Set `PLUGIN_GUI = "My explorer"` on a server filter to add a menu action.
+A GUI command includes the zero-based selected source `line`. Keep reading
+commands while the window is open. Emit `{"query":"..."}` to invoke a search.
+A main view plugin can emit `{"selectLine":2}` to select the third formatted line (zero-based).
+See `plugins/json_view.numbered.py` for the event loop.
+
+An editable main view plugin declares `PLUGIN_EDIT = "line"`. klogg starts
+a separate process with `--edit-line` and sends a JSON object on stdin with
+`input` (source path), `line` (zero-based decimal string), `before` (rendered
+line) and `after` (edited text). Read the file without modifying it.
+Return a JSON object such as `{"offset":"32","before":"41","after":"42"}`
+with a decimal byte offset and two nonempty hexadecimal byte strings, or
+return `{"error":"reason"}`. klogg verifies the original bytes and asks for
+confirmation before applying the patch.
+
+A server plugin can ask the main window to show a line of a file by emitting
+`{"openFile":"/path/to/file","line":41}`. The line is zero-based, and a
+relative path refers to the folder of the original file. klogg opens the file
+in a tab next to the current one, or switches to its tab when it is already
+open, and selects the line. A filter that declares `PLUGIN_EVENTS = "activate"`
+receives `{"mode":"activate","row":3,"text":"...","pattern":"..."}` when the
+user double-clicks result row 3 (zero-based, `text` is the row as displayed)
+and can answer with any of these commands. If the filter also declares
+`PLUGIN_SEARCH_OPTIONS = "case regex"`, its `filter` commands carry the
+booleans `matchCase` and `regex`. See `plugins/search_in_directory.py`.
+
+One-shot filters can declare `PLUGIN_SEARCH_OPTIONS = "case regex"` to show
+both search controls. klogg appends `--match-case` and `--regex` after the
+mode argument for the options checked when the search starts.
+
+For one-shot filters, klogg runs each custom script with `python3 -I -X utf8`. The unmodified
+search text is one argument (`sys.argv[1]`) and the file path is the next
+(`sys.argv[2]`). The third argument (`sys.argv[3]`) is `main` or `filter`.
+In `main` mode the query is empty. Write plain rows without navigation
+prefixes. Standard input contains the bytes of the input file, accessible
+through `sys.stdin.buffer` for other encodings. Write UTF-8 text to standard
+output and exit with code 0, including for no matches. On failure, write a
+message to standard error and exit with a nonzero code. When calling another
+program, pass arguments as a list and keep the shell disabled.
+
 ### Using highlighters
 
 *Highlighters* can colorize some lines of the log being displayed

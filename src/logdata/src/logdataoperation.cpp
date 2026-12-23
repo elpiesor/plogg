@@ -48,8 +48,9 @@ void AttachOperation::doStart( LogDataWorker& workerThread ) const
     const auto defaultEncodingMib = Configuration::get().defaultEncodingMib();
     LOG_INFO << "Attaching " << filename_ << ", encoding " << defaultEncodingMib;
     workerThread.attachFile( filename_ );
-    workerThread.indexAll( defaultEncodingMib >= 0 ? QTextCodec::codecForMib( defaultEncodingMib )
-                                                   : nullptr );
+    const auto defaultCodec = defaultEncodingMib >= 0 ? QTextCodec::codecForMib( defaultEncodingMib )
+                                                       : nullptr;
+    workerThread.indexAll( forcedEncoding_ ? forcedEncoding_ : defaultCodec );
 }
 
 void FullReindexOperation::doStart( LogDataWorker& workerThread ) const

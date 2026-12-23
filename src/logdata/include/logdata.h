@@ -59,6 +59,7 @@
 #include "logdataworker.h"
 
 class LogFilteredData;
+class QTemporaryFile;
 
 // Thrown when trying to attach an already attached LogData
 class CantReattachErr {
@@ -85,6 +86,8 @@ class LogData : public AbstractLogData {
     // to be empty.
     // Reattaching is forbidden and will throw.
     void attachFile( const QString& fileName );
+    void attachSnapshot( std::unique_ptr<QTemporaryFile> snapshot, QTextCodec* codec );
+    QString fileName() const { return indexingFileName_; }
     // Interrupt the loading and report a null file.
     // Does nothing if no loading in progress.
     void interruptLoading();
@@ -93,6 +96,8 @@ class LogData : public AbstractLogData {
     std::unique_ptr<LogFilteredData> getNewFilteredData() const;
     // Returns the size if the file in bytes
     qint64 getFileSize() const;
+    qint64 lineStart( LineNumber line ) const;
+    std::optional<FilePosition> positionAtOffset( qint64 offset ) const;
     // Returns the last modification date for the file.
     // Null if the file is not on disk.
     QDateTime getLastModifiedDate() const;
@@ -163,6 +168,7 @@ class LogData : public AbstractLogData {
                                            QString ( *processLine )( QString&& ) ) const;
 
   private:
+    std::unique_ptr<QTemporaryFile> snapshot_;
     mutable std::unique_ptr<FileHolder> attached_file_;
 
     // Indexing data, read by us, written by the worker thread

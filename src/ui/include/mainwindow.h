@@ -41,6 +41,7 @@
 
 #include <QMainWindow>
 #include <QMenu>
+#include <QSet>
 #include <QSystemTrayIcon>
 #include <QTemporaryDir>
 
@@ -160,6 +161,10 @@ class MainWindow : public QMainWindow {
     // or an error recovery when loading is finished
     void handleLoadingFinished( LoadingStatus status );
 
+    // Show a line of a file that a plugin result points to. A file that is not
+    // open yet gets a tab next to the current one.
+    void openFileAtLine( QString fileName, LineNumber line );
+
     // Update quick find searchable
     void handleFilteredViewChanged();
 
@@ -198,7 +203,13 @@ class MainWindow : public QMainWindow {
     void createTrayIcon();
     void readSettings();
     void writeSettings();
-    bool loadFile( const QString& fileName, bool followFile = false );
+    bool loadFile( const QString& fileName, bool followFile = false,
+                   const PluginSelection* replacement = nullptr );
+    void updatePluginsMenu();
+    void openWithPlugin( const PluginInfo& plugin );
+    void applyPlugins( const PluginSelection& plugins );
+    void openStandalone( const PluginInfo& plugin );
+    void updatePluginLabel();
     bool extractAndLoadFile( const QString& fileName );
     void openRemoteFile( const QUrl& url );
     void updateTitleBar( const QString& fileName );
@@ -226,6 +237,9 @@ class MainWindow : public QMainWindow {
     std::array<QAction*, MAX_RECENT_FILES> recentFileActions;
     QActionGroup* recentFilesGroup;
 
+    QMenu* pluginsMenu;
+    PluginSelection initialPlugins_;
+    QAction* mainPluginLabel;
     QMenu* fileMenu;
     QMenu* recentFilesMenu;
     QMenu* editMenu;
@@ -253,6 +267,8 @@ class MainWindow : public QMainWindow {
     QAction* copyAction;
     QAction* selectAllAction;
     QAction* goToLineAction;
+    QAction* editLineAction;
+    QAction* goToOffsetAction;
     QAction* findAction;
     QAction* clearLogAction;
     QAction* copyPathToClipboardAction;
@@ -313,6 +329,10 @@ class MainWindow : public QMainWindow {
 
     TabbedScratchPad scratchPad_;
 
+    // Downloaded file -> the plugin that opened it and the address it used.
+    QHash<QString, QPair<QString, QString>> remoteSources_;
+    // Empty documents opened for plugins that need no file. They are not remembered.
+    QSet<QString> standalone_;
     QTemporaryDir tempDir_;
 
     bool isMaximized_ = false;

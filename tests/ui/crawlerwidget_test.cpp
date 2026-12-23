@@ -19,10 +19,19 @@
 
 #include <catch2/catch.hpp>
 
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTabWidget>
 #include <QTemporaryFile>
 #include <QTest>
 #include <QTimer>
+#include <QInputDialog>
+#include <QMessageBox>
+#include <QPushButton>
 #include <qglobal.h>
 #include <qnamespace.h>
 #include <qtestmouse.h>
@@ -101,6 +110,14 @@ struct CrawlerWidget::access_by<CrawlerWidgetPrivate> {
         return crawler->logMainView_->getSelectedText();
     }
 
+    QString pluginSourceText()
+    {
+        REQUIRE( waitUiState( [ & ]() { return crawler->stopButton_->isHidden(); } ) );
+        REQUIRE( crawler->logMainView_->isVisible() );
+        crawler->logMainView_->selectAll();
+        return mainViewSelectedText().replace( "\r\n", "\n" );
+    }
+
     QString filteredViewSelectedText()
     {
         return crawler->filteredView_->getSelectedText();
@@ -144,6 +161,156 @@ struct CrawlerWidget::access_by<CrawlerWidgetPrivate> {
         waitUiState( [ & ]() { return crawler->stopButton_->isHidden(); } );
     }
 
+    void choosePlugin( const QString& name )
+    {
+        for ( const auto& plugin : PluginInfo::available() ) {
+            if ( plugin.name == name ) {
+                crawler->setFilterPlugin( plugin );
+                REQUIRE( crawler->filterPluginLabel_->text() == name );
+                REQUIRE( crawler->filterPluginLabel_->isVisible() );
+                return;
+            }
+        }
+        FAIL( "Plugin was not discovered" );
+    }
+
+    void chooseScript( const QString& script )
+    {
+        crawler->setFilterPlugin( PluginInfo::read( script ) );
+    }
+
+    void searchOptions( bool matchCase, bool regex )
+    {
+        REQUIRE( crawler->matchCaseButton_->isVisible() );
+        REQUIRE( crawler->useRegexpButton_->isVisible() );
+        crawler->matchCaseButton_->setChecked( matchCase );
+        crawler->useRegexpButton_->setChecked( regex );
+    }
+
+    void searchFor( const QString& pattern )
+    {
+        crawler->searchLineEdit_->setEditText( pattern );
+        runSearch();
+        REQUIRE( crawler->stopButton_->isHidden() );
+    }
+
+    QString pluginOutput( const QString& pattern )
+    {
+        searchFor( pattern );
+        if ( !crawler->pluginView_ )
+            return crawler->pluginMessage_->text();
+        // Qt can show a newly added widget one event loop turn after indexing finishes.
+        REQUIRE( waitUiState( [ & ]() { return crawler->pluginView_->isVisible(); } ) );
+        REQUIRE( crawler->tabbedFilteredView_->isHidden() );
+        crawler->pluginView_->selectAll();
+        return crawler->pluginView_->getSelectedText().replace( "\r\n", "\n" );
+    }
+
+    bool yellowOnRow( bool results, int row )
+    {
+        auto* view = results ? crawler->pluginView_.get() : crawler->logMainView_;
+        const int height = view->fontMetrics().height();
+        const auto topPixel = ( row - static_cast<int>( view->getTopLine().get() ) ) * height;
+        const auto image = view->viewport()->grab( QRect( 0, topPixel, 240, height ) ).toImage();
+        for ( int y = 1; y < image.height() - 1; ++y )
+            for ( int x = 0; x < image.width(); ++x )
+                if ( image.pixelColor( x, y ) == Qt::yellow )
+                    return true;
+        return false;
+    }
+
+    LineNumber clickPluginRow( int row )
+    {
+        auto* view = crawler->pluginView_.get();
+        REQUIRE( view );
+        const int height = view->fontMetrics().height();
+        const QPoint point( 80, row * height + height / 2 );
+        REQUIRE( view->viewport()->rect().contains( point ) );
+        QTest::mouseClick( view->viewport(), Qt::LeftButton, Qt::NoModifier, point );
+        return crawler->currentLineNumber_;
+    }
+
+    void setField( const QString& text )
+    {
+        REQUIRE( crawler->fieldEdit_->isVisible() );
+        crawler->fieldEdit_->setText( text );
+    }
+
+    void doubleClickPluginRow( int row )
+    {
+        auto* view = crawler->pluginView_.get();
+        REQUIRE( view );
+        const int height = view->fontMetrics().height();
+        const QPoint point( 80, row * height + height / 2 );
+        REQUIRE( view->viewport()->rect().contains( point ) );
+        QTest::mouseDClick( view->viewport(), Qt::LeftButton, Qt::NoModifier, point );
+    }
+
+    void checkSelection( const QString& expected, int resultRow )
+    {
+        QTest::qWait( 30 );
+        REQUIRE( crawler->pluginView_->getSelectedText() == expected );
+        REQUIRE( mainViewSelectedText() == expected );
+        auto highlighted = []( AbstractLogView* view, int row ) {
+            auto* area = view->viewport();
+            const auto image = area->grab().toImage();
+            const auto y = ( row + 0.5 ) * view->fontMetrics().height() * image.devicePixelRatio();
+            return image.pixelColor( image.width() - 15, static_cast<int>( y ) )
+                   == area->palette().color( QPalette::Highlight );
+        };
+        REQUIRE( highlighted( crawler->pluginView_.get(), resultRow ) );
+        const auto offset = crawler->currentLineNumber_ - crawler->logMainView_->getTopLine();
+        REQUIRE( highlighted( crawler->logMainView_, static_cast<int>( offset.get() ) ) );
+    }
+
+    QString visibleResults( int mode )
+    {
+        REQUIRE( crawler->visibilityBox_->isVisible() );
+        crawler->visibilityBox_->setCurrentIndex( mode );
+        QTest::qWait( 30 );
+        AbstractLogView* view = mode == 1 ? crawler->filteredView_ : crawler->pluginView_.get();
+        REQUIRE( view );
+        REQUIRE( view->isVisible() );
+        view->selectAll();
+        return view->getSelectedText().replace( "\r\n", "\n" );
+    }
+
+    bool offset( const QString& input ) { return crawler->jumpToOffset( input ); }
+    LineNumber selectedRow() const { return crawler->currentLineNumber_; }
+
+    void clickMainMarker( int row )
+    {
+        auto* area = crawler->logMainView_->viewport();
+        const int height = area->fontMetrics().height();
+        QTest::mouseClick( area, Qt::LeftButton, Qt::NoModifier, QPoint( 5, row * height + height / 2 ) );
+    }
+
+    void checkMainMarker( int row, const QColor& expected )
+    {
+        auto* area = crawler->logMainView_->viewport();
+        const int height = area->fontMetrics().height();
+        const auto image = area->grab( QRect( 0, row * height, 11, height ) ).toImage();
+        const auto color = image.pixelColor( image.width() / 2, image.height() / 2 );
+        INFO( "Row " << row << " expected " << expected.name().toStdString()
+                      << " got " << color.name().toStdString() );
+        REQUIRE( color == expected );
+    }
+
+    void markSource( LineNumber line ) { crawler->markLinesFromMain( { line } ); }
+    void markResult( LineNumber line ) { crawler->pluginView_->markLines( { line } ); }
+    PluginServer* server() const { return crawler->server_.get(); }
+
+    void stopPlugin()
+    {
+        crawler->searchLineEdit_->setEditText( "wait" );
+        crawler->searchButton_->click();
+        QTest::qWait( 100 );
+        REQUIRE_FALSE( crawler->stopButton_->isHidden() );
+        QTest::mouseClick( crawler->stopButton_, Qt::LeftButton );
+        REQUIRE( crawler->stopButton_->isHidden() );
+        REQUIRE_FALSE( crawler->pythonFilter_ );
+    }
+
     void render()
     {
         crawler->grab();
@@ -151,6 +318,430 @@ struct CrawlerWidget::access_by<CrawlerWidgetPrivate> {
 };
 
 using CrawlerWidgetVisitor = CrawlerWidget::access_by<CrawlerWidgetPrivate>;
+
+TEST_CASE( "Python filter names come from a literal or the file name", "[ui][python]" )
+{
+    QTemporaryFile plugin( QDir::tempPath() + "/test XXXXXX.numbered.py" );
+    REQUIRE( plugin.open() );
+    const auto path = plugin.fileName();
+    const auto fallback = QFileInfo( path ).fileName();
+
+    SECTION( "missing and unknown types cannot activate a plugin" )
+    {
+        plugin.write( "PLUGIN_TYPE = 'unknown'\n" );
+        plugin.close();
+        REQUIRE( PluginInfo::read( path ).type == PluginInfo::Type::Invalid );
+    }
+    SECTION( "a UTF-8 declaration needs no plugin execution" )
+    {
+        plugin.write( "#!/usr/bin/env python3\r\nimport unavailable_module\r\n"
+                      "PLUGIN_TYPE = 'main'\r\nPLUGIN_NAME = '  Mój filtr  '  # label\r\n" );
+        plugin.close();
+        REQUIRE( PluginInfo::read( path ).type == PluginInfo::Type::Main );
+        REQUIRE( PluginInfo::read( path ).name == QString::fromUtf8( "Mój filtr" ) );
+    }
+    SECTION( "a missing or commented name preserves the full file name" )
+    {
+        plugin.write( "# PLUGIN_NAME = 'hidden'\nprint('test')\n" );
+        plugin.close();
+        REQUIRE( PluginInfo::read( path ).name == fallback );
+    }
+    SECTION( "blank names use the file name" )
+    {
+        plugin.write( "PLUGIN_NAME=\"  \"\n" );
+        plugin.close();
+        REQUIRE( PluginInfo::read( path ).name == fallback );
+    }
+    SECTION( "expressions are not evaluated" )
+    {
+        plugin.write( "PLUGIN_NAME = 'prefix' + 'suffix'\n" );
+        plugin.close();
+        REQUIRE( PluginInfo::read( path ).name == fallback );
+    }
+}
+
+SCENARIO( "Go to offset locates bytes in a text document", "[ui][offset]" )
+{
+    QTemporaryFile file;
+    REQUIRE( file.open() );
+    const QByteArray text = QByteArray( "0123456789A\r\n" ) + QString::fromUtf8( "a\tż🙂!" ).toUtf8()
+                            + "\n" + QByteArray( 1000000, 'x' ) + "Z";
+    REQUIRE( file.write( text ) == text.size() );
+    file.close();
+    Session session;
+    CrawlerWidgetVisitor visitor;
+    visitor.crawler.reset( static_cast<CrawlerWidget*>(
+        session.open( file.fileName(), [] { return new CrawlerWidget(); } ) ) );
+    REQUIRE( waitUiState( [ & ] { return visitor.isLoadingFinished(); } ) );
+    visitor.crawler->resize( 900, 800 );
+    visitor.crawler->show();
+    visitor.crawler->setEncoding( 106 ); // UTF-8
+    REQUIRE( visitor.offset( "0" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "0" );
+    REQUIRE( visitor.offset( "010" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "A" );
+    REQUIRE( visitor.offset( "0x0A" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "A" );
+    REQUIRE( visitor.offset( "12" ) );
+    REQUIRE( visitor.selectedRow() == 0_lnum );
+    REQUIRE( visitor.offset( "13" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "a" );
+    REQUIRE( visitor.offset( "0X10" ) );
+    REQUIRE( visitor.mainViewSelectedText() == QString::fromUtf8( "ż" ) );
+    REQUIRE( visitor.offset( "19" ) );
+    REQUIRE( visitor.mainViewSelectedText() == QString::fromUtf8( "🙂" ) );
+    visitor.crawler->textWrapSet( true );
+    REQUIRE( visitor.offset( QString::number( text.size() - 1 ) ) );
+    REQUIRE_FALSE( visitor.crawler->isTextWrapEnabled() );
+    auto* view = visitor.crawler->findChild<LogMainView*>();
+    REQUIRE( view );
+    const auto image = view->viewport()->grab().toImage();
+    const auto highlight = view->viewport()->palette().color( QPalette::Highlight );
+    bool visible = false;
+    const auto y = static_cast<int>( 2.5 * view->fontMetrics().height() * image.devicePixelRatio() );
+    for ( int x = 0; x < image.width(); ++x )
+        visible |= image.pixelColor( x, y ) == highlight;
+    REQUIRE( visible );
+    REQUIRE( visitor.selectedRow() == 2_lnum );
+    REQUIRE( visitor.mainViewSelectedText() == "Z" );
+    REQUIRE_FALSE( visitor.offset( QString::number( text.size() ) ) );
+    for ( const auto* bad : { "", "-1", "0x", "0xzz", "1.5", "0xFFFFFFFFFFFFFFFF" } )
+        REQUIRE_FALSE( visitor.offset( bad ) );
+    REQUIRE( visitor.mainViewSelectedText() == "Z" );
+}
+
+SCENARIO( "Main view uses the same marker colors for native and plugin searches", "[ui][markers]" )
+{
+    QTemporaryFile file;
+    REQUIRE( file.open() );
+    file.write( "a\nb\nhit\nc\nd\n" );
+    file.close();
+    Session session;
+    CrawlerWidgetVisitor visitor;
+    visitor.crawler.reset( static_cast<CrawlerWidget*>(
+        session.open( file.fileName(), [] { return new CrawlerWidget(); } ) ) );
+    REQUIRE( waitUiState( [ & ] { return visitor.isLoadingFinished(); } ) );
+    visitor.crawler->resize( 900, 800 );
+    visitor.crawler->show();
+
+    SECTION( "Built-in search" )
+    {
+        visitor.searchFor( "hit" );
+    }
+    SECTION( "Plugin search" )
+    {
+        if ( QStandardPaths::findExecutable( "python3" ).isEmpty() )
+            return;
+        visitor.choosePlugin( "All words" );
+        REQUIRE( visitor.pluginOutput( "hit" ) == "hit" );
+    }
+
+    visitor.checkMainMarker( 2, Qt::red );
+    visitor.clickMainMarker( 3 );
+    visitor.checkMainMarker( 3, QColor( "dodgerblue" ) );
+    visitor.clickMainMarker( 2 );
+    visitor.checkMainMarker( 2, QColor( "violet" ) );
+    visitor.clickMainMarker( 2 );
+    visitor.checkMainMarker( 2, Qt::red );
+    visitor.searchFor( "missing" );
+    visitor.checkMainMarker( 2, Qt::white );
+    visitor.checkMainMarker( 3, QColor( "dodgerblue" ) );
+}
+
+SCENARIO( "Python filters in the results pane", "[ui][python]" )
+{
+    if ( QStandardPaths::findExecutable( "python3" ).isEmpty() ) {
+        WARN( "Skipping Python filters because python3 is unavailable" );
+        return;
+    }
+
+    QTemporaryFile file;
+    REQUIRE( file.open() );
+    file.write( "a\nb\n-hit me\nc\nd\nskip\n" );
+    file.write( QByteArray( "other\n" ).repeated( 99 ) );
+    file.write( "e\nf\n-hit me\n--\n42:h\n" );
+    file.write( "id=123 id=456\n{\"http\":{\"status\":404}}\n" );
+    file.close();
+
+    Session session;
+    CrawlerWidgetVisitor visitor;
+    visitor.crawler.reset( static_cast<CrawlerWidget*>(
+        session.open( file.fileName(), []() { return new CrawlerWidget(); } ) ) );
+    REQUIRE( waitUiState( [ & ]() { return visitor.isLoadingFinished(); } ) );
+    visitor.crawler->resize( 900, 800 );
+    visitor.crawler->setSizes( { 350, 450 } );
+    visitor.crawler->show();
+
+    SECTION( "Plugin matches and source marks share the normal visibility selector" )
+    {
+        visitor.choosePlugin( "All words" );
+        visitor.markSource( 5_lnum );
+        REQUIRE( visitor.pluginOutput( "hit" ) == "-hit me\nskip\n-hit me" );
+        REQUIRE( visitor.clickPluginRow( 1 ) == 5_lnum );
+        visitor.markResult( 0_lnum );
+        REQUIRE( visitor.visibleResults( 1 ) == "-hit me\nskip" );
+        REQUIRE( visitor.visibleResults( 2 ) == "-hit me\n-hit me" );
+        REQUIRE( visitor.visibleResults( 0 ) == "-hit me\nskip\n-hit me" );
+        visitor.markResult( 1_lnum );
+        REQUIRE( visitor.visibleResults( 1 ) == "-hit me" );
+        visitor.crawler->setFilterPlugin( {} );
+        REQUIRE( visitor.getLogFilteredNbLines() == 1_lcount );
+    }
+
+    SECTION( "grep preserves context and separators, handles errors and returns to native search" )
+    {
+        if ( QStandardPaths::findExecutable( "grep" ).isEmpty() ) {
+            WARN( "Skipping context filter because grep is unavailable" );
+            return;
+        }
+        visitor.choosePlugin( "grep -C2" );
+        REQUIRE( visitor.pluginOutput( "-hit me" )
+                 == "a\nb\n-hit me\nc\nd\n--\ne\nf\n-hit me\n--\n42:h" );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 2 ) == 2_lnum );
+        REQUIRE( visitor.clickPluginRow( 8 ) == 107_lnum );
+        REQUIRE( visitor.mainViewSelectedText() == "-hit me" );
+        REQUIRE( visitor.crawler->getTopLine() > 0_lnum );
+        REQUIRE( visitor.clickPluginRow( 7 ) == 106_lnum );
+        REQUIRE( visitor.mainViewSelectedText() == "f" );
+        REQUIRE( visitor.clickPluginRow( 5 ) == 106_lnum ); // Group separator
+        REQUIRE( visitor.clickPluginRow( 9 ) == 108_lnum ); // Actual "--" line
+        REQUIRE( visitor.clickPluginRow( 10 ) == 109_lnum );
+        REQUIRE( visitor.clickPluginRow( 0 ) == 0_lnum );
+        REQUIRE( visitor.mainViewSelectedText() == "a" );
+        REQUIRE( visitor.pluginOutput( "absent" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "grep" ) );
+        visitor.crawler->setFilterPlugin( {} );
+        visitor.searchFor( "skip" );
+        REQUIRE( visitor.getLogFilteredNbLines() == 1_lcount );
+    }
+
+    SECTION( "bundled filters advertise their names and link results to the source" )
+    {
+        visitor.choosePlugin( "All words" );
+        REQUIRE( visitor.pluginOutput( "ME hit" ) == "-hit me\n-hit me" );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 1 ) == 107_lnum );
+
+        visitor.choosePlugin( "Word sequence" );
+        visitor.searchOptions( false, false );
+        REQUIRE( visitor.pluginOutput( "HIT me skip" ) == "-hit me\nc\nd\nskip" );
+        visitor.render();
+        REQUIRE( visitor.yellowOnRow( true, 0 ) );
+        REQUIRE_FALSE( visitor.yellowOnRow( true, 1 ) );
+        REQUIRE( visitor.yellowOnRow( true, 3 ) );
+        REQUIRE( visitor.clickPluginRow( 0 ) == 2_lnum );
+        visitor.render();
+        REQUIRE( visitor.yellowOnRow( false, 2 ) );
+        REQUIRE_FALSE( visitor.yellowOnRow( false, 3 ) );
+        REQUIRE( visitor.clickPluginRow( 1 ) == 3_lnum );
+        REQUIRE( visitor.clickPluginRow( 3 ) == 5_lnum );
+        REQUIRE( visitor.pluginOutput( R"("HIT me" skip)" ) == "-hit me\nc\nd\nskip" );
+        REQUIRE( visitor.pluginOutput( R"("me c")" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( R"("hit  me")" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( R"("hit me)" ).contains( "Missing closing" ) );
+        REQUIRE( visitor.pluginOutput( R"(\"status\")" ) == R"({"http":{"status":404}})" );
+        REQUIRE( visitor.pluginOutput( "hit ME" ) == "-hit me\n-hit me" );
+        REQUIRE( visitor.pluginOutput( "456 123" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "id= id=" ) == "id=123 id=456" );
+
+        REQUIRE( visitor.pluginOutput( "H.T skip" ) == "No output." );
+        visitor.searchOptions( true, false );
+        REQUIRE( visitor.pluginOutput( "HIT me" ) == "No output." );
+        visitor.searchOptions( true, true );
+        REQUIRE( visitor.pluginOutput( "H.T skip" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "h.t ^skip$" ) == "-hit me\nc\nd\nskip" );
+        visitor.searchOptions( false, true );
+        REQUIRE( visitor.pluginOutput( R"seq("id=\d+ id=(456|789)" status)seq" )
+                 == "id=123 id=456\n{\"http\":{\"status\":404}}" );
+        REQUIRE( visitor.pluginOutput( "H.T ^skip$" ) == "-hit me\nc\nd\nskip" );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+
+        visitor.choosePlugin( "Fold repeats" );
+        REQUIRE( visitor.pluginOutput( "other" ) == "99x other" );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 0 ) == 6_lnum );
+
+        visitor.choosePlugin( "JSON field" );
+        REQUIRE( visitor.pluginOutput( "http.status" ) == "404" );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 0 ) == 111_lnum );
+
+        visitor.choosePlugin( "Regex extract" );
+        REQUIRE( visitor.pluginOutput( "id=(\\d+)" ) == "123\n456" );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 1 ) == 110_lnum );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+    }
+
+    SECTION( "a numbered plugin can link reordered output and leave generated rows unlinked" )
+    {
+        QTemporaryFile plugin( QDir::tempPath() + "/test XXXXXX.numbered.py" );
+        REQUIRE( plugin.open() );
+        plugin.write( "PLUGIN_TYPE = 'filter'\nprint('6:summary\\ngenerated\\n999:outside\\n0:invalid\\n2:detail')\n" );
+        plugin.close();
+        visitor.chooseScript( plugin.fileName() );
+        REQUIRE( visitor.pluginOutput( "test" ) == "summary\ngenerated\noutside\ninvalid\ndetail" );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 0 ) == 5_lnum );
+        REQUIRE( visitor.mainViewSelectedText() == "skip" );
+        REQUIRE( visitor.clickPluginRow( 1 ) == 5_lnum );
+        REQUIRE( visitor.clickPluginRow( 2 ) == 5_lnum );
+        REQUIRE( visitor.clickPluginRow( 3 ) == 5_lnum );
+        REQUIRE( visitor.clickPluginRow( 4 ) == 1_lnum );
+        REQUIRE( visitor.mainViewSelectedText() == "b" );
+    }
+
+    SECTION( "a custom parser receives the raw pattern and input and can be stopped" )
+    {
+        QTemporaryFile plugin( QDir::tempPath() + "/test plugin XXXXXX.py" );
+        REQUIRE( plugin.open() );
+        plugin.write( "PLUGIN_TYPE = 'filter'\nimport sys, time\n"
+                      "if sys.argv[1] == 'wait': time.sleep(30)\n"
+                      "if sys.argv[1] == 'error': sys.exit('parser failed')\n"
+                      "print(sys.argv[1], sys.stdin.readline().strip(), '\\u017c')\n" );
+        plugin.close();
+        visitor.chooseScript( plugin.fileName() );
+        visitor.stopPlugin();
+        REQUIRE( visitor.pluginOutput( "error" ) == "parser failed" );
+        REQUIRE( visitor.pluginOutput( "[ $HOME ; ' \"" )
+                 == QString::fromUtf8( "[ $HOME ; ' \" a \u017c" ) );
+        REQUIRE( visitor.pluginOutput( "6:plain" ) == QString::fromUtf8( "6:plain a \u017c" ) );
+        visitor.render();
+        REQUIRE( visitor.clickPluginRow( 0 ) == 0_lnum );
+    }
+}
+
+SCENARIO( "A JSON server keeps a per-document formatted snapshot", "[ui][python][json]" )
+{
+    if ( QStandardPaths::findExecutable( "python3" ).isEmpty() )
+        return;
+    QTemporaryFile file;
+    REQUIRE( file.open() );
+    file.write( R"({"items":[{"id":42,"name":"Ada"}],"userId":42,"link":{"$ref":"#/items/0"}})" );
+    file.close();
+    Session session;
+    PluginSelection plugins;
+    plugins.toggle( PluginInfo::read( ":/plugins/json_view.numbered.py" ), true );
+    REQUIRE( plugins.main.server );
+    CrawlerWidgetVisitor visitor;
+    visitor.crawler.reset( static_cast<CrawlerWidget*>( session.open(
+        file.fileName(), [ & ] { return new CrawlerWidget( nullptr, plugins ); } ) ) );
+    REQUIRE( waitUiState( [ & ] { return visitor.isLoadingFinished(); } ) );
+    visitor.crawler->resize( 900, 800 );
+    visitor.crawler->show();
+    const auto rows = visitor.pluginSourceText().split( '\n' );
+    REQUIRE( rows.size() == 12 );
+    auto* server = visitor.server();
+    REQUIRE( server );
+    REQUIRE( file.open() );
+    REQUIRE( file.resize( 0 ) );
+    file.close();
+    REQUIRE( visitor.pluginOutput( "ref:42" ) == rows.at( 7 ) );
+    REQUIRE( visitor.pluginOutput( "ref:#/items/0" ) == rows.at( 7 ) + "\n" + rows.at( 9 ) );
+    visitor.checkMainMarker( 7, Qt::red );
+    visitor.checkMainMarker( 9, Qt::red );
+    REQUIRE( visitor.clickPluginRow( 1 ) == 9_lnum );
+    visitor.checkSelection( rows.at( 9 ), 1 );
+    REQUIRE( visitor.clickPluginRow( 0 ) == 7_lnum );
+    visitor.checkSelection( rows.at( 7 ), 0 );
+    server->selectLineRequested( 2 );
+    REQUIRE( visitor.mainViewSelectedText() == rows.at( 2 ) );
+    server->selectLineRequested( -1 );
+    server->selectLineRequested( rows.size() );
+    REQUIRE( visitor.mainViewSelectedText() == rows.at( 2 ) );
+    REQUIRE( visitor.pluginOutput( "path:/items/0/name" ) == rows.at( 4 ) );
+    REQUIRE( visitor.pluginOutput( "ada" ) == rows.at( 4 ) );
+    REQUIRE( visitor.server() == server );
+}
+
+SCENARIO( "Hex view shows binary data and links search hits to dump rows", "[ui][python][hex]" )
+{
+    if ( QStandardPaths::findExecutable( "python3" ).isEmpty() ) {
+        WARN( "Skipping Hex view because python3 is unavailable" );
+        return;
+    }
+    QTemporaryFile file( QDir::tempPath() + "/hex XXXXXX.bin" );
+    REQUIRE( file.open() );
+    QByteArray bytes;
+    for ( int value = 0; value < 256; ++value )
+        bytes.append( static_cast<char>( value ) );
+    bytes.append( QByteArray( 65535 - bytes.size(), '\0' ) );
+    bytes.append( "Hello" );
+    REQUIRE( file.write( bytes ) == bytes.size() );
+    file.close();
+
+    Session session;
+    CrawlerWidgetVisitor visitor;
+    PluginSelection plugins;
+    plugins.toggle( PluginInfo::read( ":/plugins/hex_view.numbered.py" ), true );
+    REQUIRE( plugins.main.type == PluginInfo::Type::Both );
+    visitor.crawler.reset( static_cast<CrawlerWidget*>( session.open(
+        file.fileName(), [ & ]() { return new CrawlerWidget( nullptr, plugins ); } ) ) );
+    REQUIRE( waitUiState( [ & ]() { return visitor.isLoadingFinished(); } ) );
+    REQUIRE( session.getFilename( visitor.crawler.get() ) == file.fileName() );
+    REQUIRE( visitor.getLogNbLines() == 4097_lcount );
+    visitor.crawler->resize( 900, 800 );
+    visitor.crawler->show();
+    const auto firstSearch = visitor.pluginOutput( "Hello" );
+    const auto rows = visitor.pluginSourceText().split( '\n' );
+    REQUIRE( rows.size() == 4097 );
+    REQUIRE( visitor.offset( "0x08" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "08" );
+    REQUIRE( visitor.offset( "255" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "FF" );
+    REQUIRE( visitor.offset( "0x10000" ) );
+    REQUIRE( visitor.mainViewSelectedText() == "65" );
+    REQUIRE_FALSE( visitor.offset( "0x10004" ) );
+    REQUIRE( rows.first() == "00000000  00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F"
+                             "  |................|" );
+    REQUIRE( rows.at( 4 ).endsWith( "|@ABCDEFGHIJKLMNO|" ) );
+    REQUIRE( rows.last().startsWith( "00010000  65 6C 6C 6F " ) );
+    REQUIRE( rows.last().endsWith( "|ello            |" ) );
+    REQUIRE( rows.last().size() == rows.first().size() );
+
+    // The string crosses both a row and a 64 KiB read boundary.
+    REQUIRE( firstSearch == rows.at( 4095 ) + "\n" + rows.at( 4096 ) );
+    visitor.render();
+    visitor.clickPluginRow( 1 );
+    REQUIRE( visitor.mainViewSelectedText() == rows.at( 4096 ) );
+    REQUIRE( visitor.crawler->getTopLine() > 0_lnum );
+    REQUIRE( visitor.pluginOutput( "hex:0f10" ) == rows.at( 0 ) + "\n" + rows.at( 1 ) );
+    visitor.render();
+    visitor.clickPluginRow( 0 );
+    REQUIRE( visitor.mainViewSelectedText() == rows.first() );
+    REQUIRE( visitor.pluginOutput( "FE FF" ) == rows.at( 15 ) );
+    REQUIRE( visitor.pluginOutput( "@0x1f:2" ) == rows.at( 1 ) + "\n" + rows.at( 2 ) );
+    REQUIRE( visitor.pluginOutput( "hex:xyz" ).contains( "Invalid hex" ) );
+    REQUIRE( visitor.pluginOutput( "not in file" ) == "No output." );
+    REQUIRE( visitor.pluginSourceText().split( '\n' ).size() == rows.size() );
+    visitor.choosePlugin( "All words" );
+    REQUIRE( visitor.pluginOutput( "@ABCDEFGHIJKLMNO" ) == rows.at( 4 ) );
+    visitor.render();
+    REQUIRE( visitor.clickPluginRow( 0 ) == 4_lnum );
+    REQUIRE( visitor.mainViewSelectedText() == rows.at( 4 ) );
+    visitor.crawler->setFilterPlugin( {} );
+    visitor.searchFor( "@ABCDEFGHIJKLMNO" );
+    REQUIRE( visitor.getLogFilteredNbLines() == 1_lcount );
+    REQUIRE( visitor.getLogNbLines() == 4097_lcount );
+    REQUIRE( file.open() );
+    REQUIRE( file.readAll() == bytes );
+    file.close();
+
+    // Restoring a tab must select the converter before attaching a file.
+    CrawlerWidgetVisitor restored;
+    restored.crawler = std::make_unique<CrawlerWidget>();
+    auto data = std::make_shared<LogData>();
+    restored.crawler->setData( data, data->getNewFilteredData() );
+    restored.crawler->setQuickFindPattern( session.quickFindPattern() );
+    restored.crawler->setSavedSearches( &session.savedSearches() );
+    restored.crawler->setViewContext( visitor.crawler->context()->toString() );
+    restored.crawler->loadFile( file.fileName() );
+    REQUIRE( waitUiState( [ & ] { return restored.isLoadingFinished(); } ) );
+    REQUIRE( restored.getLogNbLines() == 4097_lcount );
+    REQUIRE( restored.crawler->plugins().main.name == "Hex view" );
+    REQUIRE( restored.crawler->plugins().filter.path.isEmpty() );
+}
 
 SCENARIO( "Crawler widget search", "[ui]" )
 {
@@ -264,5 +855,229 @@ SCENARIO( "Crawler widget search", "[ui]" )
                 REQUIRE( crawlerVisitor.getLogFilteredNbLines().get() >= 2 );
             }
         }
+    }
+}
+
+SCENARIO( "Line edits require confirmation and refresh the view from the source", "[ui][editline]" )
+{
+    PluginSelection plugins;
+    QByteArray input, expected;
+    QString replacement, offset, visible;
+    QTemporaryDir bin;
+    QString remotePath;
+#ifdef Q_OS_UNIX
+    SECTION( "SSH snapshot with a local stand-in for the remote shell" )
+    {
+        input = "first\nsecond\n";
+        expected = "first\nchanged\n";
+        replacement = "changed";
+        visible = replacement;
+        offset = "6";
+        remotePath = bin.filePath( "remote file" );
+        QFile remote( remotePath );
+        REQUIRE( remote.open( QIODevice::WriteOnly ) );
+        REQUIRE( remote.write( input ) == input.size() );
+        QFile ssh( bin.filePath( "ssh" ) );
+        REQUIRE( ssh.open( QIODevice::WriteOnly ) );
+        ssh.write( "#!/bin/sh\nfor arg do command=$arg; done\nexec /bin/sh -c \"$command\"\n" );
+        ssh.close();
+        REQUIRE( ssh.setPermissions( QFile::ReadOwner | QFile::ExeOwner ) );
+    }
+#endif
+    SECTION( "native CRLF" )
+    {
+        input = "first\r\nold\r\nlast";
+        expected = "first\r\nupdated\r\nlast";
+        replacement = "updated";
+        visible = replacement;
+        offset = "7";
+    }
+    SECTION( "JSON preserves untouched tokens" )
+    {
+        plugins.toggle( PluginInfo::read( ":/plugins/json_view.numbered.py" ), true );
+        input = R"({"x":1.00, "id":42})";
+        expected = R"({"x":1.00, "id":109})";
+        replacement = R"(  "id": 109)";
+        visible = replacement;
+        offset = "15";
+    }
+    SECTION( "binary partial row" )
+    {
+        plugins.toggle( PluginInfo::read( ":/plugins/hex_view.numbered.py" ), true );
+        input = "0123456789abcdefXY";
+        expected = input.left( 16 ) + QByteArray::fromHex( "00ff" );
+        replacement = "00 ff";
+        visible = "00 FF";
+        offset = "16";
+    }
+    QTemporaryFile file;
+    REQUIRE( file.open() );
+    REQUIRE( file.write( input ) == input.size() );
+    file.close();
+    Session session;
+    CrawlerWidgetVisitor visitor;
+    visitor.crawler.reset( static_cast<CrawlerWidget*>( session.open(
+        file.fileName(), [ & ] { return new CrawlerWidget( nullptr, plugins ); } ) ) );
+    REQUIRE( waitUiState( [ & ] { return visitor.isLoadingFinished(); } ) );
+    visitor.crawler->show();
+    REQUIRE( visitor.offset( offset ) );
+    for ( const bool save : { false, true } ) {
+        bool confirmed = false;
+        QTimer timer;
+        QObject::connect( &timer, &QTimer::timeout, [ & ] {
+            auto* widget = QApplication::activeModalWidget();
+            if ( auto* dialog = qobject_cast<QInputDialog*>( widget ) ) {
+                dialog->setTextValue( replacement );
+                dialog->accept();
+            }
+            else if ( auto* box = qobject_cast<QMessageBox*>( widget ) ) {
+                if ( box->button( QMessageBox::Save ) ) {
+                    confirmed = true;
+                    box->button( save ? QMessageBox::Save : QMessageBox::Cancel )->click();
+                }
+                else {
+                    qWarning() << box->text();
+                    box->accept();
+                }
+            }
+        } );
+        timer.start( 10 );
+        const auto path = qgetenv( "PATH" );
+        if ( !remotePath.isEmpty() ) {
+            visitor.crawler->setRemoteSource( ":/plugins/ssh_open.py", "ssh://example.invalid" + remotePath );
+            qputenv( "PATH", bin.path().toUtf8() + ":" + path );
+        }
+        visitor.crawler->editLine();
+        qputenv( "PATH", path );
+        if ( !remotePath.isEmpty() ) {
+            QFile remote( remotePath );
+            REQUIRE( remote.open( QIODevice::ReadOnly ) );
+            REQUIRE( remote.readAll() == ( save ? expected : input ) );
+        }
+        timer.stop();
+        REQUIRE( confirmed );
+        REQUIRE( waitUiState( [ & ] { return visitor.isLoadingFinished(); } ) );
+        QFile disk( file.fileName() );
+        REQUIRE( disk.open( QIODevice::ReadOnly ) );
+        REQUIRE( disk.readAll() == ( save ? expected : input ) );
+    }
+    REQUIRE( visitor.mainViewSelectedText().contains( visible ) );
+}
+
+SCENARIO( "Search in directory results name the files and lines they came from", "[ui][python][grep]" )
+{
+    QTemporaryDir dir;
+    REQUIRE( dir.isValid() );
+    auto write = [ & ]( const QString& name, const QByteArray& content ) {
+        const auto path = dir.filePath( name );
+        REQUIRE( QDir().mkpath( QFileInfo( path ).absolutePath() ) );
+        QFile file( path );
+        REQUIRE( file.open( QIODevice::WriteOnly ) );
+        REQUIRE( file.write( content ) == content.size() );
+        return path;
+    };
+
+    SECTION( "double-click on a result requests that file and line" )
+    {
+        if ( QStandardPaths::findExecutable( "python3" ).isEmpty() ) {
+            WARN( "Skipping recursive grep because python3 is unavailable" );
+            return;
+        }
+        const auto current = write( "a.log", "alpha\nNEEDLE one\nomega\n" );
+        const auto other = write( "sub/deep/b.log", "x\ny\nsome needle two\n" );
+        write( "sub/c.txt", "nothing here\n" );
+        const auto locked = write( "locked.log", "needle hidden\n" );
+        QFile( locked ).setPermissions( QFileDevice::Permissions() );
+        const bool readable = QFileInfo( locked ).isReadable();
+
+        Session session;
+        CrawlerWidgetVisitor visitor;
+        visitor.crawler.reset( static_cast<CrawlerWidget*>(
+            session.open( current, []() { return new CrawlerWidget(); } ) ) );
+        REQUIRE( waitUiState( [ & ]() { return visitor.isLoadingFinished(); } ) );
+        visitor.crawler->resize( 900, 800 );
+        visitor.crawler->setSizes( { 350, 450 } );
+        visitor.crawler->show();
+        visitor.choosePlugin( "Search in directory" );
+        visitor.searchOptions( false, false );
+
+        const auto output = visitor.pluginOutput( "needle" ).split( '\n' );
+        QStringList rows;
+        for ( const auto& row : output )
+            rows << QString( row ).remove( QRegularExpression( "^\\./" ) );
+        QStringList expected{ "a.log:2:NEEDLE one", "sub/deep/b.log:3:some needle two" };
+        if ( readable )
+            expected << "locked.log:1:needle hidden";
+        auto sorted = rows;
+        sorted.sort();
+        expected.sort();
+        REQUIRE( sorted == expected );
+
+        QList<QPair<QString, LineNumber>> requests;
+        QObject::connect( visitor.crawler.get(), &CrawlerWidget::openFileRequested,
+                          visitor.crawler.get(), [ & ]( QString path, LineNumber line ) {
+                              requests.append( { path, line } );
+                          } );
+        auto rowOf = [ & ]( const QString& prefix ) {
+            for ( int i = 0; i < rows.size(); ++i ) {
+                if ( rows[ i ].startsWith( prefix ) )
+                    return i;
+            }
+            return -1;
+        };
+        visitor.render();
+        const auto bRow = rowOf( "sub/deep/b.log:3:" );
+        REQUIRE( bRow >= 0 );
+        visitor.clickPluginRow( bRow );
+        REQUIRE( requests.isEmpty() );
+        visitor.doubleClickPluginRow( bRow );
+        // The plugin process answers asynchronously.
+        REQUIRE( waitUiState( [ & ] { return requests.size() == 1; } ) );
+        REQUIRE( requests[ 0 ].first == QDir::cleanPath( other ) );
+        REQUIRE( requests[ 0 ].second == 2_lnum );
+
+        const auto aRow = rowOf( "a.log:2:" );
+        REQUIRE( aRow >= 0 );
+        visitor.doubleClickPluginRow( aRow );
+        REQUIRE( waitUiState( [ & ] { return requests.size() == 2; } ) );
+        REQUIRE( requests[ 1 ].first == QDir::cleanPath( current ) );
+        REQUIRE( requests[ 1 ].second == 1_lnum );
+
+        REQUIRE( visitor.pluginOutput( "absent" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "-needle" ) == "No output." );
+        // The second input chooses the folder: relative to this file, or absolute.
+        visitor.setField( "sub" );
+        REQUIRE( visitor.pluginOutput( "needle" ) == "deep/b.log:3:some needle two" );
+        visitor.setField( dir.filePath( "sub/deep" ) );
+        REQUIRE( visitor.pluginOutput( "needle" ) == "b.log:3:some needle two" );
+        visitor.setField( "missing" );
+        REQUIRE( visitor.pluginOutput( "needle" ).contains( "Folder not found" ) );
+        visitor.setField( "sub/deep" );
+        REQUIRE( visitor.pluginOutput( "needle" ) == "b.log:3:some needle two" );
+        visitor.render();
+        visitor.doubleClickPluginRow( 0 );
+        REQUIRE( waitUiState( [ & ] { return requests.size() == 3; } ) );
+        REQUIRE( requests[ 2 ].first == QDir::cleanPath( other ) );
+        visitor.setField( "" );
+        // Without the regex button the pattern is literal.
+        REQUIRE( visitor.pluginOutput( "[" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "needle.one" ) == "No output." );
+        visitor.searchOptions( false, true );
+        REQUIRE( visitor.pluginOutput( "needle.one" ).contains( "a.log:2:NEEDLE one" ) );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+        visitor.searchOptions( true, true );
+        REQUIRE( visitor.pluginOutput( "needle.one" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "NEEDLE.one" ).contains( "a.log:2:NEEDLE one" ) );
+        visitor.searchOptions( true, false );
+        REQUIRE( visitor.pluginOutput( "needle" ).contains( "b.log:3:some needle two" ) );
+        REQUIRE_FALSE( visitor.pluginOutput( "needle" ).contains( "NEEDLE one" ) );
+        visitor.searchOptions( false, false );
+        // Other views do not request files.
+        visitor.crawler->setFilterPlugin( {} );
+        requests.clear();
+        QTest::mouseDClick( visitor.crawler->findChild<LogMainView*>()->viewport(), Qt::LeftButton,
+                            Qt::NoModifier, QPoint( 80, 5 ) );
+        REQUIRE( requests.isEmpty() );
+        QFile( locked ).setPermissions( QFileDevice::ReadOwner | QFileDevice::WriteOwner );
     }
 }

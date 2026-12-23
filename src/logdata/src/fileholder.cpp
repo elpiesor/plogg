@@ -74,12 +74,18 @@ FileHolder::~FileHolder()
 
     try {
         // Remove the current file from the watch list
-        if ( attached_file_ ) {
+        if ( watched_ ) {
             FileWatcher::getFileWatcher().removeFile( file_name_ );
         }
     } catch ( const std::exception& e ) {
         LOG_ERROR << "Failed to destroy FileHolder: " << e.what();
     }
+}
+
+void FileHolder::watch()
+{
+    FileWatcher::getFileWatcher().addFile( file_name_ );
+    watched_ = true;
 }
 
 FileId FileHolder::getFileId()

@@ -174,7 +174,7 @@ LineNumber LogFilteredData::getLineIndexNumber( LineNumber lineNumber ) const
 // Scan the list for the 'lineNumber' passed
 bool LogFilteredData::isLineMatched( LineNumber lineNumber ) const
 {
-    return matching_lines_.contains( lineNumber.get() );
+    return ( pluginMatches_ ? *pluginMatches_ : matching_lines_ ).contains( lineNumber.get() );
 }
 
 LinesCount LogFilteredData::getNbTotalLines() const
@@ -212,6 +212,15 @@ LogFilteredData::LineType LogFilteredData::lineTypeByLine( LineNumber lineNumber
 
 void LogFilteredData::iterateOverLines( const std::function<void( LineNumber )>& callback ) const
 {
+    if ( pluginMatches_ ) {
+        for ( auto line : *pluginMatches_ )
+            callback( LineNumber( line ) );
+        for ( auto line : marks_ ) {
+            if ( !pluginMatches_->contains( line ) )
+                callback( LineNumber( line ) );
+        }
+        return;
+    }
     using CallbackFn = std::function<void( LineNumber )>;
     const auto& currentResults = currentResultArray();
     currentResults.iterate(

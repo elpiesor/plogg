@@ -45,6 +45,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/cli.h
                  ${KLOGG_QT_TRANSLATION_RES})
 
 set(KLOGG_UI_SOURCES
+    ${PROJECT_SOURCE_DIR}/plugins/pythonfilters.qrc
     ${CMAKE_CURRENT_SOURCE_DIR}/messagereceiver.h
     ${CMAKE_CURRENT_SOURCE_DIR}/kloggapp.h
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp

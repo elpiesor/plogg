@@ -48,6 +48,7 @@
 #include <exception>
 
 #include <iterator>
+#include <utility>
 #include <qaction.h>
 #include <qapplication.h>
 
@@ -156,6 +157,7 @@ MainWindow::MainWindow( WindowSession session )
     // Send actions to the crawlerwidget
     signalMux_.connect( this, SIGNAL( followSet( bool ) ), SIGNAL( followSet( bool ) ) );
     signalMux_.connect( this, SIGNAL( textWrapSet( bool ) ), SIGNAL( textWrapSet( bool ) ) );
+    signalMux_.connect( SIGNAL( textWrapSet( bool ) ), textWrapAction, SLOT( setChecked( bool ) ) );
     signalMux_.connect( this, SIGNAL( optionsChanged() ), SLOT( applyConfiguration() ) );
     signalMux_.connect( this, SIGNAL( enteringQuickFind() ), SLOT( enteringQuickFind() ) );
     signalMux_.connect( &quickFindWidget_, SIGNAL( close() ), SLOT( exitingQuickFind() ) );
@@ -183,6 +185,9 @@ MainWindow::MainWindow( WindowSession session )
 
     signalMux_.connect( SIGNAL( filteredViewChanged() ), this,
                         SLOT( handleFilteredViewChanged() ) );
+
+    signalMux_.connect( SIGNAL( openFileRequested( QString, LineNumber ) ), this,
+                        SLOT( openFileAtLine( QString, LineNumber ) ) );
 
     // Configure the main tabbed widget
     mainTabWidget_.setDocumentMode( true );
@@ -260,7 +265,7 @@ void MainWindow::reloadSession()
         if ( crawler_widget ) {
             mainTabWidget_.addCrawler( crawler_widget, file_name );
 
-            if ( followFileOnLoad ) {
+            if ( followFileOnLoad && !crawler_widget->plugins().main.loadsFiles() ) {
                 signalCrawlerToFollowFile( crawler_widget );
             }
         }
@@ -269,7 +274,7 @@ void MainWindow::reloadSession()
     if ( current_file_index >= 0 ) {
         mainTabWidget_.setCurrentIndex( current_file_index );
 
-        if ( followFileOnLoad ) {
+        if ( followFileOnLoad && !currentCrawlerWidget()->plugins().main.loadsFiles() ) {
             followAction->setChecked( true );
         }
     }
@@ -297,6 +302,7 @@ void MainWindow::reTranslateUI()
     fileMenu->setTitle( transMenu( menu::fileTitle ) );
     editMenu->setTitle( transMenu( menu::editTitle ) );
     viewMenu->setTitle( transMenu( menu::viewTitle ) );
+    pluginsMenu->setTitle( tr( "&Plugins" ) );
     openedFilesMenu->setTitle( transMenu( menu::openedFilesTitle ) );
     toolsMenu->setTitle( transMenu( menu::toolsTitle ) );
     highlightersMenu->setTitle( transMenu( menu::highlightersTitle ) );
@@ -335,6 +341,8 @@ void MainWindow::reTranslateUI()
     selectAllAction->setStatusTip( transAction( action::selectAllStatusTip ) );
 
     goToLineAction->setText( transAction( action::goToLineText ) );
+    editLineAction->setText( tr( "Edit line..." ) );
+    goToOffsetAction->setText( tr( "Go to offset..." ) );
     goToLineAction->setStatusTip( transAction( action::goToLineStatusTip ) );
 
     findAction->setText( transAction( action::findText ) );
@@ -510,6 +518,10 @@ void MainWindow::createActions()
     goToLineAction = new QAction( tr( action::goToLineText ), this );
     goToLineAction->setStatusTip( tr( action::goToLineStatusTip ) );
     signalMux_.connect( goToLineAction, SIGNAL( triggered() ), SLOT( goToLine() ) );
+    editLineAction = new QAction( tr( "Edit line..." ), this );
+    signalMux_.connect( editLineAction, SIGNAL( triggered() ), SLOT( editLine() ) );
+    goToOffsetAction = new QAction( tr( "Go to offset..." ), this );
+    signalMux_.connect( goToOffsetAction, SIGNAL( triggered() ), SLOT( goToOffset() ) );
 
     findAction = new QAction( tr( action::findText ), this );
     findAction->setStatusTip( tr( action::findStatusTip ) );
@@ -574,10 +586,19 @@ void MainWindow::createActions()
     connect( textWrapAction, &QAction::toggled, this, &MainWindow::textWrapSet );
 
     reloadAction = new QAction( tr( action::reloadText ), this );
-    signalMux_.connect( reloadAction, SIGNAL( triggered() ), SLOT( reload() ) );
+    connect( reloadAction, &QAction::triggered, this, [ this ] {
+        if ( auto* crawler = currentCrawlerWidget() ) {
+            if ( crawler->plugins().main.loadsFiles() )
+                loadFile( session_.getFilename( crawler ), false, &crawler->plugins() );
+            else
+                crawler->reload();
+        }
+    } );
 
     stopAction = new QAction( tr( action::stopText ), this );
-    stopAction->setEnabled( true );
+    stopAction->setObjectName( "stopAction" );
+    stopAction->setEnabled( false );
+    signalMux_.connect( SIGNAL( searchRunningChanged( bool ) ), stopAction, SLOT( setEnabled( bool ) ) );
     signalMux_.connect( stopAction, SIGNAL( triggered() ), SLOT( stopLoading() ) );
 
     optionsAction = new QAction( tr( action::optionsText ), this );
@@ -774,6 +795,8 @@ void MainWindow::createMenus()
     editMenu->addAction( findAction );
     editMenu->addSeparator();
     editMenu->addAction( goToLineAction );
+    editMenu->addAction( editLineAction );
+    editMenu->addAction( goToOffsetAction );
     editMenu->addSeparator();
     editMenu->addAction( copyPathToClipboardAction );
     editMenu->addAction( openContainingFolderAction );
@@ -795,6 +818,11 @@ void MainWindow::createMenus()
     viewMenu->addAction( followAction );
     viewMenu->addSeparator();
     viewMenu->addAction( reloadAction );
+
+    pluginsMenu = menuBar()->addMenu( tr( "&Plugins" ) );
+    pluginsMenu->setObjectName( "pluginsMenu" );
+    pluginsMenu->setToolTipsVisible( true );
+    connect( pluginsMenu, &QMenu::aboutToShow, this, &MainWindow::updatePluginsMenu );
 
     toolsMenu = menuBar()->addMenu( tr( menu::toolsTitle ) );
 
@@ -831,6 +859,154 @@ void MainWindow::createMenus()
     helpMenu->addAction( aboutAction );
 }
 
+void MainWindow::openWithPlugin( const PluginInfo& plugin )
+{
+    const auto url = QInputDialog::getText( this, plugin.name, tr( "ssh://[user@]host[:port]/path" ),
+                                            QLineEdit::Normal, "ssh://" );
+    if ( url.isEmpty() || url == "ssh://" )
+        return;
+    const QUrl remote( url );
+    if ( !remote.password().isEmpty() ) {
+        QMessageBox::warning( this, plugin.name, tr( "Use an SSH key or agent, without a password in the URL." ) );
+        return;
+    }
+    QFile script( plugin.path );
+    if ( !script.open( QIODevice::ReadOnly ) ) {
+        QMessageBox::warning( this, plugin.name, script.errorString() );
+        return;
+    }
+    auto name = remote.fileName();
+    name.replace( QRegularExpression( "[^A-Za-z0-9._-]" ), "_" );
+    auto* copy = new QTemporaryFile( tempDir_.filePath( "remote-XXXXXX-" + name.left( 120 ) ), this );
+    if ( !copy->open() ) {
+        QMessageBox::warning( this, plugin.name, copy->errorString() );
+        copy->deleteLater();
+        return;
+    }
+    copy->close();
+    QProcess process;
+    process.setStandardOutputFile( copy->fileName() );
+    QProgressDialog progress( tr( "Downloading remote file…" ), tr( "Stop" ), 0, 0, this );
+    progress.setWindowModality( Qt::WindowModal );
+    connect( &process, QOverload<int, QProcess::ExitStatus>::of( &QProcess::finished ),
+             &progress, &QDialog::accept, Qt::QueuedConnection );
+    connect( &process, &QProcess::errorOccurred, &progress, &QDialog::reject, Qt::QueuedConnection );
+    process.start( "python3", { "-I", "-X", "utf8", "-c", QString::fromUtf8( script.readAll() ), url } );
+    const auto accepted = progress.exec() == QDialog::Accepted;
+    if ( process.state() != QProcess::NotRunning ) {
+        process.kill();
+        process.waitForFinished();
+    }
+    if ( !accepted || progress.wasCanceled() || process.exitStatus() != QProcess::NormalExit
+         || process.exitCode() != 0 || process.error() == QProcess::FailedToStart ) {
+        if ( !progress.wasCanceled() ) {
+            auto error = QString::fromUtf8( process.readAllStandardError() );
+            QMessageBox::warning( this, plugin.name, error.isEmpty() ? process.errorString() : error );
+        }
+        copy->deleteLater();
+        return;
+    }
+    if ( plugin.saves )
+        remoteSources_.insert( copy->fileName(), { plugin.path, url } );
+    loadFile( copy->fileName() );
+}
+
+void MainWindow::updatePluginsMenu()
+{
+    pluginsMenu->clear();
+    auto* crawler = currentCrawlerWidget();
+    const auto selected = crawler ? crawler->plugins() : initialPlugins_;
+    for ( const auto& plugin : PluginInfo::available() ) {
+        auto* action = pluginsMenu->addAction( QString( plugin.name ).replace( "&", "&&" ) );
+        if ( plugin.type == PluginInfo::Type::Open ) {
+            connect( action, &QAction::triggered, this, [ this, plugin ] { openWithPlugin( plugin ); } );
+            continue;
+        }
+        action->setCheckable( true );
+        action->setChecked( selected.main.path == plugin.path || selected.filter.path == plugin.path );
+        action->setEnabled( !crawler || !crawler->isLoading() );
+        const auto scope = plugin.type == PluginInfo::Type::Both ? tr( "Main view and search" )
+                           : plugin.loadsFiles() ? tr( "Main view" ) : tr( "Search" );
+        action->setToolTip( scope + "\n" + plugin.path );
+        connect( action, &QAction::triggered, this, [ this, selected, plugin ]( bool enabled ) {
+            auto next = selected;
+            next.toggle( plugin, enabled );
+            applyPlugins( next );
+        } );
+    }
+    pluginsMenu->addSeparator();
+    if ( crawler && selected.filter.server && !selected.filter.gui.isEmpty() ) {
+        auto* gui = pluginsMenu->addAction( selected.filter.gui, crawler, &CrawlerWidget::showPluginGui );
+        gui->setEnabled( !crawler->isLoading() && !crawler->isSearching() );
+    }
+    if ( selected.main.type == PluginInfo::Type::Both
+         && selected.main.path != selected.filter.path ) {
+        auto* paired = pluginsMenu->addAction( tr( "Use %1 search" ).arg( selected.main.name ) );
+        paired->setEnabled( !crawler || !crawler->isLoading() );
+        connect( paired, &QAction::triggered, this, [ this, selected ] {
+            applyPlugins( { selected.main, selected.main } );
+        } );
+    }
+    auto* nativeSearch = pluginsMenu->addAction( tr( "Use built-in search" ) );
+    nativeSearch->setEnabled( !selected.filter.path.isEmpty() && ( !crawler || !crawler->isLoading() ) );
+    connect( nativeSearch, &QAction::triggered, this, [ this, selected ] {
+        applyPlugins( { selected.main, {} } );
+    } );
+    auto* reset = pluginsMenu->addAction( tr( "Disable all plugins" ) );
+    reset->setEnabled( ( !selected.main.path.isEmpty() || !selected.filter.path.isEmpty() )
+                       && ( !crawler || !crawler->isLoading() ) );
+    connect( reset, &QAction::triggered, this, [ this ] { applyPlugins( {} ); } );
+}
+
+void MainWindow::applyPlugins( const PluginSelection& plugins )
+{
+    auto* crawler = currentCrawlerWidget();
+    if ( !crawler ) {
+        initialPlugins_ = plugins;
+        updatePluginLabel();
+        if ( plugins.filter.standalone && plugins.filter.type == PluginInfo::Type::Filter )
+            openStandalone( plugins.filter );
+    }
+    else if ( crawler->plugins().main.path != plugins.main.path ) {
+        loadFile( session_.getFilename( crawler ), false, &plugins );
+    }
+    else {
+        initialPlugins_ = plugins;
+        crawler->setFilterPlugin( plugins.filter );
+    }
+}
+
+void MainWindow::openStandalone( const PluginInfo& plugin )
+{
+    auto name = plugin.name;
+    name.replace( QRegularExpression( "[^A-Za-z0-9._ -]" ), "_" );
+    const auto path = tempDir_.filePath( name );
+    QFile document( path );
+    if ( !document.open( QIODevice::WriteOnly | QIODevice::Truncate ) ) {
+        QMessageBox::warning( this, plugin.name, document.errorString() );
+        return;
+    }
+    document.close();
+    standalone_.insert( path );
+    if ( !loadFile( path ) )
+        return;
+    // The plugin searches the folder of the document by default, so start in the home folder.
+    if ( auto* crawler = static_cast<CrawlerWidget*>( session_.getViewIfOpen( path ) ) )
+        crawler->setFieldText( QDir::homePath() );
+}
+
+void MainWindow::updatePluginLabel()
+{
+    const auto* crawler = currentCrawlerWidget();
+    const auto& plugin = crawler ? crawler->plugins().main : initialPlugins_.main;
+    auto* label = qobject_cast<QLabel*>( toolBar->widgetForAction( mainPluginLabel ) );
+    label->setText( tr( "View · %1" ).arg( plugin.name ) );
+    label->setToolTip( plugin.path );
+    mainPluginLabel->setVisible( plugin.loadsFiles() );
+    clearLogAction->setEnabled( !plugin.loadsFiles() );
+    followAction->setEnabled( !plugin.loadsFiles() && Configuration::get().anyFileWatchEnabled() );
+}
+
 void MainWindow::createToolBars()
 {
     infoLine = new PathLine();
@@ -861,6 +1037,11 @@ void MainWindow::createToolBars()
     toolBar->addAction( reloadAction );
     toolBar->addAction( followAction );
     toolBar->addAction( addToFavoritesAction );
+    auto* label = new QLabel;
+    label->setTextFormat( Qt::PlainText );
+    label->setMargin( 3 );
+    mainPluginLabel = toolBar->addWidget( label );
+    mainPluginLabel->setVisible( false );
     toolBar->addWidget( infoLine );
     toolBar->addAction( stopAction );
 
@@ -1401,7 +1582,7 @@ void MainWindow::handleLoadingFinished( LoadingStatus status )
 
         infoLine->hideGauge();
         showInfoLabels( true );
-        stopAction->setEnabled( false );
+        stopAction->setEnabled( currentCrawlerWidget()->isSearching() );
         reloadAction->setEnabled( true );
 
         lineNumberHandler( 0_lnum, LinesCount( 0 ), LineColumn( 0 ), LineLength( 0 ) );
@@ -1410,6 +1591,18 @@ void MainWindow::handleLoadingFinished( LoadingStatus status )
         currentCrawlerWidget()->show();
     }
     else {
+        if ( !currentCrawlerWidget()->loadError().isEmpty() ) {
+            // Session restoration may report a failed background tab while switching tabs.
+            QPointer<CrawlerWidget> failed = currentCrawlerWidget();
+            QTimer::singleShot( 0, this, [ this, failed ] {
+                if ( !failed || mainTabWidget_.indexOf( failed ) < 0 )
+                    return;
+                const auto message = failed->loadError();
+                closeTab( mainTabWidget_.indexOf( failed ), ActionInitiator::App );
+                QMessageBox::warning( this, tr( "Plugin failed" ), message );
+            } );
+            return;
+        }
         if ( status == LoadingStatus::NoMemory ) {
             QMessageBox alertBox;
             alertBox.setText( tr( "Not enough memory." ) );
@@ -1467,6 +1660,13 @@ void MainWindow::currentTabChanged( int index )
         // New tab is set up with fonts etc...
         Q_EMIT optionsChanged();
 
+        if ( crawler_widget->isLoading() ) {
+            stopAction->setEnabled( true );
+            reloadAction->setEnabled( false );
+            infoLine->hideGauge();
+            showInfoLabels( false );
+            infoLine->setText( tr( "Loading %1…" ).arg( session_.getFilename( crawler_widget ) ) );
+        }
         updateMenuBarFromDocument( crawler_widget );
         updateTitleBar( session_.getFilename( crawler_widget ) );
         updateFavoritesMenu();
@@ -1484,10 +1684,13 @@ void MainWindow::currentTabChanged( int index )
 
         updateTitleBar( QString() );
 
+        stopAction->setEnabled( false );
+        reloadAction->setEnabled( false );
         editMenu->setEnabled( false );
         addToFavoritesAction->setEnabled( false );
         addToFavoritesMenuAction->setEnabled( false );
     }
+    updatePluginLabel();
 }
 
 void MainWindow::changeQFPattern( const QString& newPattern )
@@ -1720,23 +1923,24 @@ bool MainWindow::extractAndLoadFile( const QString& fileName )
 // Create a CrawlerWidget for the passed file, start its loading
 // and update the title bar.
 // The loading is done asynchronously.
-bool MainWindow::loadFile( const QString& fileName, bool followFile )
+bool MainWindow::loadFile( const QString& fileName, bool followFile,
+                           const PluginSelection* replacement )
 {
     LOG_DEBUG << "loadFile ( " << fileName.toStdString() << " )";
 
     // First check if the file is already open...
     auto* existing_crawler = static_cast<CrawlerWidget*>( session_.getViewIfOpen( fileName ) );
 
-    if ( existing_crawler ) {
+    if ( existing_crawler && !replacement ) {
         auto* crawlerWindow = qobject_cast<MainWindow*>( existing_crawler->window() );
         crawlerWindow->mainTabWidget_.setCurrentWidget( existing_crawler );
         crawlerWindow->activateWindow();
         return true;
     }
 
-    const auto decompressAction = Decompressor::action( fileName );
-
-    if ( decompressAction == DecompressAction::None || !Configuration::get().extractArchives() ) {
+    const auto plugins = replacement ? *replacement : initialPlugins_;
+    if ( replacement || plugins.main.loadsFiles() || !Configuration::get().extractArchives()
+         || Decompressor::action( fileName ) == DecompressAction::None ) {
         // Load the file
         loadingFileName = fileName;
 
@@ -1759,7 +1963,7 @@ bool MainWindow::loadFile( const QString& fileName, bool followFile )
             }();
 
             CrawlerWidget* crawler_widget = static_cast<CrawlerWidget*>(
-                session_.open( fileName, []() { return new CrawlerWidget(); } ) );
+                session_.open( fileName, [ plugins ]() { return new CrawlerWidget( nullptr, plugins ); } ) );
 
             if ( !crawler_widget ) {
                 LOG_ERROR << "Can't create crawler for " << fileName.toStdString();
@@ -1767,9 +1971,29 @@ bool MainWindow::loadFile( const QString& fileName, bool followFile )
             }
 
             // We won't show the widget until the file is fully loaded
+            const auto remote = remoteSources_.value( fileName );
+            crawler_widget->setRemoteSource( remote.first, remote.second );
             crawler_widget->hide();
 
-            if ( !previousViewContext.isEmpty() ) {
+            if ( replacement ) {
+                // Keep the old document usable if conversion fails or Stop is pressed.
+                QPointer<CrawlerWidget> old = currentCrawlerWidget();
+                connect( crawler_widget, &CrawlerWidget::loadingFinished, this,
+                         [ this, old, crawler_widget ]( LoadingStatus status ) mutable {
+                             if ( !old || status != LoadingStatus::Successful )
+                                 return;
+                             const int previous = mainTabWidget_.indexOf( old );
+                             const int current = mainTabWidget_.indexOf( crawler_widget );
+                             if ( previous >= 0 && current >= 0 ) {
+                                 initialPlugins_ = crawler_widget->plugins();
+                                 auto* replaced = old.data();
+                                 old.clear();
+                                 mainTabWidget_.tabBar()->moveTab( current, previous );
+                                 closeTab( mainTabWidget_.indexOf( replaced ), ActionInitiator::App );
+                             }
+                         } );
+            }
+            else if ( !previousViewContext.isEmpty() && !plugins.main.loadsFiles() ) {
                 LOG_INFO << "Found existing context";
                 crawler_widget->setViewContext( previousViewContext );
             }
@@ -1784,11 +2008,13 @@ bool MainWindow::loadFile( const QString& fileName, bool followFile )
             // of the loading, with no way to switch to another tab
             mainTabWidget_.setCurrentIndex( index );
 
-            addRecentFile( fileName );
+            if ( !standalone_.contains( fileName ) )
+                addRecentFile( fileName );
             updateOpenedFilesMenu();
 
             const auto& config = Configuration::get();
-            if ( config.anyFileWatchEnabled() && ( followFile || config.followFileOnLoad() ) ) {
+            if ( !plugins.main.loadsFiles() && config.anyFileWatchEnabled()
+                 && ( followFile || config.followFileOnLoad() ) ) {
                 signalCrawlerToFollowFile( crawler_widget );
                 followAction->setChecked( true );
             }
@@ -1803,6 +2029,39 @@ bool MainWindow::loadFile( const QString& fileName, bool followFile )
     else {
         return extractAndLoadFile( fileName );
     }
+}
+
+void MainWindow::openFileAtLine( QString fileName, LineNumber line )
+{
+    // The file may be open here or in another window. Only switch to it.
+    if ( auto* existing = static_cast<CrawlerWidget*>( session_.getViewIfOpen( fileName ) ) ) {
+        auto* window = qobject_cast<MainWindow*>( existing->window() );
+        window->mainTabWidget_.setCurrentWidget( existing );
+        window->activateWindow();
+        // Line numbers of a converted view do not match the lines of the file.
+        if ( !existing->plugins().main.loadsFiles() )
+            existing->goToSourceLine( line );
+        return;
+    }
+
+    const auto source = mainTabWidget_.currentIndex();
+    {
+        // The line belongs to the file on disk, so open it with no plugins at all.
+        // The plugins remembered for the window apply to the files opened later.
+        const auto remembered = std::exchange( initialPlugins_, PluginSelection{} );
+        const auto loaded = loadFile( fileName );
+        initialPlugins_ = remembered;
+        if ( !loaded )
+            return;
+    }
+
+    auto* opened = static_cast<CrawlerWidget*>( session_.getViewIfOpen( fileName ) );
+    if ( !opened )
+        return;
+    const auto index = mainTabWidget_.indexOf( opened );
+    if ( source >= 0 && index > source + 1 )
+        mainTabWidget_.tabBar()->moveTab( index, source + 1 );
+    opened->goToSourceLine( line );
 }
 
 // Strips the passed filename from its directory part.
@@ -2191,6 +2450,8 @@ void MainWindow::writeSettings()
         widget_list;
     for ( int i = 0; i < mainTabWidget_.count(); ++i ) {
         auto view = qobject_cast<const CrawlerWidget*>( mainTabWidget_.widget( i ) );
+        if ( standalone_.contains( session_.getFilename( view ) ) )
+            continue;
         widget_list.emplace_back( view, 0UL, view->context() );
     }
     session_.save( widget_list, saveGeometry() );

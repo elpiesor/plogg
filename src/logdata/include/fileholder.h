@@ -56,6 +56,7 @@ class FileHolder {
     bool isOpen();
 
     void open( const QString& fileName );
+    void watch();
 
     void lock();
     void unlock();
@@ -79,6 +80,7 @@ class FileHolder {
 
     uint32_t counter_ = 0;
     bool keep_closed_ = false;
+    bool watched_ = false;
 };
 
 #endif // FILEHOLDER_H

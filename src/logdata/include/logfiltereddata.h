@@ -104,6 +104,13 @@ class LogFilteredData : public AbstractLogData {
     // Returns the number of marks (independently of the visibility)
     LinesCount getNbMarks() const;
 
+    // A plugin can return reordered or transformed text. Its source markers
+    // are independent of the native search and the displayed result order.
+    void setPluginMatches( std::shared_ptr<const SearchResultArray> matches )
+    {
+        pluginMatches_ = std::move( matches );
+    }
+
     LineType lineTypeByIndex( LineNumber index ) const;
     LineType lineTypeByLine( LineNumber lineNumber ) const;
 
@@ -176,6 +183,7 @@ class LogFilteredData : public AbstractLogData {
 
     // List of the matching line numbers
     SearchResultArray matching_lines_;
+    std::shared_ptr<const SearchResultArray> pluginMatches_;
     SearchResultArray marks_;
     SearchResultArray marks_and_matches_;
 
