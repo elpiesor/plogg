@@ -145,5 +145,5 @@ ctest --build-config RelWithDebInfo --verbose
 The test of the user interface can also be started directly, without a display:
 
 ```
-build_root/output/plogg_itests -platform offscreen
+build_root/output/tests/plogg_itests -platform offscreen
 ```
