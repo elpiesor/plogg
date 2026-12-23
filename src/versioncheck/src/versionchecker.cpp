@@ -44,14 +44,6 @@
 
 namespace {
 
-#if defined( Q_OS_WIN )
-static constexpr QLatin1String OsSuffix = QLatin1String( "-win", 4 );
-#elif defined( Q_OS_MACOS )
-static constexpr QLatin1String OsSuffix = QLatin1String( "-osx", 4 );
-#else
-static constexpr QLatin1String OsSuffix = QLatin1String( "-linux", 6 );
-#endif
-
 static constexpr QLatin1String VERSION_URL
     = QLatin1String( "https://raw.githubusercontent.com/elpiesor/plogg/master/latest.json", 67 );
 static constexpr std::time_t CHECK_INTERVAL_S = 3600 * 24 * 7; /* 7 days */
@@ -171,7 +163,7 @@ void VersionChecker::checkVersionData( QByteArray versionData )
     }
     else {
         latestVersion = latestVersionMap.value( "ci" ).toString();
-        url = latestVersionMap.value( "ci_url" ).toString() + OsSuffix;
+        url = latestVersionMap.value( "ci_url" ).toString();
     }
 
     const auto changeLog = latestVersionMap.value( "changelog" ).toList();

@@ -128,6 +128,9 @@ The workflow has two options:
 - **release**, which also publishes the packages as a GitHub release named `v<version>`. This needs a version. The tag
   is created on the commit that was built.
 
+Installed programs learn about new releases from `latest.json` in the root of the repository. After publishing a
+release set `ci` and `stable` there to its version, add the version to `releases` and describe it in `changelog`.
+
 ## Running tests
 
 Tests are built by default. To turn them off pass `-DPLOGG_BUILD_TESTS=OFF` to cmake.

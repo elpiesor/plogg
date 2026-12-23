@@ -805,7 +805,9 @@ immediately perform search when pattern is update from context menu.
 
 If version checking is enabled then plogg will try to grab a version
 information file from the GitHub repository of plogg and see if a new version has been released
-once per week. plogg has no releases yet, so nothing is reported until the first one is published.
+once per week. The file is `latest.json` in the root of the repository. It names the newest
+version, `stable` and `ci`, and the page to open when it is newer than the one that is running.
+plogg has no releases yet, so nothing is reported until the first one is published.
 
 #### Plugin options
 
