@@ -186,15 +186,11 @@ This project is licensed under the GPLv3 or later - see [COPYING](COPYING) file 
 
 ## Authors
 
-* **[Anton Filimonov](https://github.com/variar)**
-* *Initial work* - **[Nicolas Bonnefon](https://github.com/nickbnf)**
+* **[elpiesor](https://github.com/elpiesor)** - *plogg*: the Python plugin system, the bundled plugins and the features that
+  build on them (such as Edit line and Go to offset), developed with the help of [Claude Code](https://claude.com/claude-code) (Anthropic)
+* **[Anton Filimonov](https://github.com/variar)** - *klogg*
+* **[Nicolas Bonnefon](https://github.com/nickbnf)** - *glogg*
 
-See also the list of [contributors](https://klogg.filimonov.dev/docs/getting_involved/#contributors) who participated in this project.
-
-### plogg
-
-The Python plugin system, the bundled plugins and the features that build on them (such as Edit line and Go to offset)
-were developed by **[elpiesor](https://github.com/elpiesor)** with the help of
-[Claude Code](https://claude.com/claude-code) (Anthropic). Everything else is the work of the klogg and glogg authors above.
+See also the list of [contributors](https://klogg.filimonov.dev/docs/getting_involved/#contributors) who participated in klogg.
 
 **[Back to top](#table-of-contents)**
