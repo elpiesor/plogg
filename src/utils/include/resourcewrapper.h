@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_RESOURCE_WRAPPER_H
-#define KLOGG_RESOURCE_WRAPPER_H
+#ifndef PLOGG_RESOURCE_WRAPPER_H
+#define PLOGG_RESOURCE_WRAPPER_H
 
 #include <memory>
 #include <type_traits>

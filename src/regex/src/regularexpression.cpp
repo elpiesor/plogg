@@ -34,14 +34,14 @@
 #include "regularexpression.h"
 
 namespace {
-klogg::vector<RegularExpressionPattern>
+plogg::vector<RegularExpressionPattern>
 parseBooleanExpressions( QString& pattern, bool isCaseSensitive, bool isPlainText )
 {
     if ( !pattern.contains( '"' ) ) {
         throw std::runtime_error( "Patterns must be enclosed in quotes" );
     }
 
-    klogg::vector<RegularExpressionPattern> subPatterns;
+    plogg::vector<RegularExpressionPattern> subPatterns;
     subPatterns.reserve( static_cast<size_t>( pattern.size() ) );
 
     int currentIndex = 0;
@@ -222,7 +222,7 @@ bool PatternMatcher::hasMatch( std::string_view line ) const
 }
 
 MultiRegularExpression::MultiRegularExpression(
-    const klogg::vector<RegularExpressionPattern>& patterns )
+    const plogg::vector<RegularExpressionPattern>& patterns )
     : patterns_( patterns )
 {
     try {
@@ -249,13 +249,13 @@ MultiPatternMatcher::MultiPatternMatcher( const MultiRegularExpression& expressi
 
 MultiPatternMatcher::~MultiPatternMatcher() = default;
 
-klogg::vector<std::pair<RegularExpressionPattern, bool>>
+plogg::vector<std::pair<RegularExpressionPattern, bool>>
 MultiPatternMatcher::match( std::string_view line ) const
 {
     const auto result
         = std::visit( [ &line ]( const auto& m ) { return m.match( line ); }, matcher_ );
 
-    klogg::vector<std::pair<RegularExpressionPattern, bool>> matchedPatterns;
+    plogg::vector<std::pair<RegularExpressionPattern, bool>> matchedPatterns;
     for ( size_t i = 0u; i < result.size(); ++i ) {
         matchedPatterns.emplace_back( patterns_[ i ], result[ i ] );
     }

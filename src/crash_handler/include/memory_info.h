@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_MEMORY_INFO_H
-#define KLOGG_MEMORY_INFO_H
+#ifndef PLOGG_MEMORY_INFO_H
+#define PLOGG_MEMORY_INFO_H
 
 #include <cstdint>
 

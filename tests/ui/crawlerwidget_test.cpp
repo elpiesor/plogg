@@ -846,7 +846,7 @@ SCENARIO( "Crawler widget search", "[ui]" )
 
         WHEN( "boolean search" )
         {
-            crawlerVisitor.setSearchPattern( "\"glogg\" or \"klogg\"" );
+            crawlerVisitor.setSearchPattern( "\"glogg\" or \"plogg\"" );
             crawlerVisitor.enableBooleanCombinationMode();
             crawlerVisitor.runSearch();
 

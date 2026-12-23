@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_LOG_H
-#define KLOGG_LOG_H
+#ifndef PLOGG_LOG_H
+#define PLOGG_LOG_H
 
 #include <QDebugStateSaver>
 #include <QMessageLogContext>

@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_HIGHLIGHTEDMATCH_H
-#define KLOGG_HIGHLIGHTEDMATCH_H
+#ifndef PLOGG_HIGHLIGHTEDMATCH_H
+#define PLOGG_HIGHLIGHTEDMATCH_H
 
 #include "containers.h"
 #include "linetypes.h"
@@ -74,12 +74,12 @@ class HighlightedMatchRanges {
 
 public:
     HighlightedMatchRanges() = default;
-    explicit HighlightedMatchRanges( klogg::vector<HighlightedMatch> matches )
+    explicit HighlightedMatchRanges( plogg::vector<HighlightedMatch> matches )
         : matches_( std::move( matches ) )
     {
     }
 
-    klogg::vector<HighlightedMatch> matches() const
+    plogg::vector<HighlightedMatch> matches() const
     {
         return matches_;
     }
@@ -130,7 +130,7 @@ public:
             matches_.end() );
     }
 
-    void addMatches( const klogg::vector<HighlightedMatch>& patternMatches )
+    void addMatches( const plogg::vector<HighlightedMatch>& patternMatches )
     {
         for ( HighlightedMatch m : patternMatches ) {
             addMatch( m );
@@ -189,7 +189,7 @@ public:
     }
 
 private:
-    klogg::vector<HighlightedMatch> matches_;
+    plogg::vector<HighlightedMatch> matches_;
 };
 
-#endif // KLOGG_HIGHLIGHTEDMATCH_H
+#endif // PLOGG_HIGHLIGHTEDMATCH_H

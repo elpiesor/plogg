@@ -16,8 +16,8 @@
  * You should have received a copy of the GNU General Public License
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef KLOGG_DECOMPRESSOR_H
-#define KLOGG_DECOMPRESSOR_H
+#ifndef PLOGG_DECOMPRESSOR_H
+#define PLOGG_DECOMPRESSOR_H
 
 #include <QFile>
 #include <QFuture>
@@ -47,4 +47,4 @@ class Decompressor : public QObject {
     QFutureWatcher<bool> watcher_;
 };
 
-#endif // KLOGG_DECOMPRESSOR_H
+#endif // PLOGG_DECOMPRESSOR_H

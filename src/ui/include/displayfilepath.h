@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_DISPLAYFILEPATH_H
-#define KLOGG_DISPLAYFILEPATH_H
+#ifndef PLOGG_DISPLAYFILEPATH_H
+#define PLOGG_DISPLAYFILEPATH_H
 
 #include <QString>
 
@@ -45,4 +45,4 @@ class FullPathComparator {
     QString fullPath_;
 };
 
-#endif // KLOGG_DISPLAYFILEPATH_H
+#endif // PLOGG_DISPLAYFILEPATH_H

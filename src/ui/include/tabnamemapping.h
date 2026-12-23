@@ -16,8 +16,8 @@
  * You should have received a copy of the GNU General Public License
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
-#ifndef KLOGG_TABNAMEMAPPING_H
-#define KLOGG_TABNAMEMAPPING_H
+#ifndef PLOGG_TABNAMEMAPPING_H
+#define PLOGG_TABNAMEMAPPING_H
 
 #include <QString>
 
@@ -50,4 +50,4 @@ class TabNameMapping final : public Persistable<TabNameMapping, session_settings
     std::vector<TabName> tabNames_;
 };
 
-#endif // KLOGG_TABNAMEMAPPING_H
+#endif // PLOGG_TABNAMEMAPPING_H

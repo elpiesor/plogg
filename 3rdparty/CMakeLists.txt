@@ -36,7 +36,7 @@ cpmaddpackage(
   YES
 )
 
-if(KLOGG_USE_HYPERSCAN)
+if(PLOGG_USE_HYPERSCAN)
   cpmaddpackage(
     NAME
     hyperscan
@@ -48,10 +48,10 @@ if(KLOGG_USE_HYPERSCAN)
     YES
   )
   message("Adding alias for hyperscan")
-  add_library(klogg_hyperscan INTERFACE)
-  target_link_libraries(klogg_hyperscan INTERFACE hs)
-  target_include_directories(klogg_hyperscan INTERFACE ${hyperscan_SOURCE_DIR}/src)
-elseif(KLOGG_USE_VECTORSCAN)
+  add_library(plogg_hyperscan INTERFACE)
+  target_link_libraries(plogg_hyperscan INTERFACE hs)
+  target_include_directories(plogg_hyperscan INTERFACE ${hyperscan_SOURCE_DIR}/src)
+elseif(PLOGG_USE_VECTORSCAN)
   cpmaddpackage(
     NAME
     vectorscan
@@ -76,9 +76,9 @@ elseif(KLOGG_USE_VECTORSCAN)
   )
  
   message("Adding alias for vectorscan")
-  add_library(klogg_vectorscan INTERFACE)
-  target_link_libraries(klogg_vectorscan INTERFACE hs)
-  target_include_directories(klogg_vectorscan INTERFACE 
+  add_library(plogg_vectorscan INTERFACE)
+  target_link_libraries(plogg_vectorscan INTERFACE hs)
+  target_include_directories(plogg_vectorscan INTERFACE 
     ${vectorscan_SOURCE_DIR}/src
     ${vectorscan_BINARY_DIR}
   )
@@ -98,13 +98,13 @@ cpmaddpackage(
 )
 if(Uchardet_ADDED)
   message("Adding alias for uchardet")
-  add_library(klogg_uchardet_wrapper INTERFACE)
-  target_link_libraries(klogg_uchardet_wrapper INTERFACE libuchardet)
-  target_include_directories(klogg_uchardet_wrapper INTERFACE ${Uchardet_SOURCE_DIR}/src)
+  add_library(plogg_uchardet_wrapper INTERFACE)
+  target_link_libraries(plogg_uchardet_wrapper INTERFACE libuchardet)
+  target_include_directories(plogg_uchardet_wrapper INTERFACE ${Uchardet_SOURCE_DIR}/src)
 else()
-  add_library(klogg_uchardet_wrapper INTERFACE)
-  target_link_libraries(klogg_uchardet_wrapper INTERFACE ${UCHARDET_LIBRARY})
-  target_include_directories(klogg_uchardet_wrapper INTERFACE ${UCHARDET_INCLUDE_DIR})
+  add_library(plogg_uchardet_wrapper INTERFACE)
+  target_link_libraries(plogg_uchardet_wrapper INTERFACE ${UCHARDET_LIBRARY})
+  target_include_directories(plogg_uchardet_wrapper INTERFACE ${UCHARDET_INCLUDE_DIR})
 endif()
 
 if(${QT_VERSION_MAJOR} EQUAL 6) 
@@ -123,8 +123,14 @@ cpmaddpackage(
 )
 if(NOT KF5Archive_ADDED)
   find_package(KF5Archive)
-  add_library(klogg_karchive INTERFACE)
-  target_link_libraries(klogg_karchive INTERFACE KF5::Archive)
+  add_library(plogg_karchive INTERFACE)
+  target_link_libraries(plogg_karchive INTERFACE KF5::Archive)
+else()
+  # The package comes from another repository, where its target is called klogg_karchive
+  # and its macro KLOGG_KARCHIVE. Here both are made available under the plogg names.
+  add_library(plogg_karchive INTERFACE)
+  target_link_libraries(plogg_karchive INTERFACE klogg_karchive)
+  target_compile_definitions(plogg_karchive INTERFACE PLOGG_KARCHIVE)
 endif()
 
 if(${QT_VERSION_MAJOR} EQUAL 6)
@@ -148,7 +154,7 @@ if(NOT TARGET robin_hood)
   target_include_directories(robin_hood INTERFACE ${ROBIN_HOOD_INCLUDE_DIRS})
 endif(NOT TARGET robin_hood)
 
-if(KLOGG_BUILD_TESTS)
+if(PLOGG_BUILD_TESTS)
   cpmaddpackage("gh:bombela/backward-cpp@1.6")
   cpmaddpackage(
     NAME
@@ -328,18 +334,18 @@ cpmaddpackage(
 )
 if(mimalloc_ADDED)
   message("Adding alias for mimalloc")
-  add_library(klogg_mimalloc_wrapper INTERFACE)
-  target_link_libraries(klogg_mimalloc_wrapper INTERFACE mimalloc-static)
-  target_include_directories(klogg_mimalloc_wrapper INTERFACE ${mimalloc_SOURCE_DIR}/include)
+  add_library(plogg_mimalloc_wrapper INTERFACE)
+  target_link_libraries(plogg_mimalloc_wrapper INTERFACE mimalloc-static)
+  target_include_directories(plogg_mimalloc_wrapper INTERFACE ${mimalloc_SOURCE_DIR}/include)
 else()
-  add_library(klogg_mimalloc_wrapper INTERFACE)
-  target_link_libraries(klogg_mimalloc_wrapper INTERFACE ${MIMALLOC_LIBRARY})
-  target_include_directories(klogg_mimalloc_wrapper INTERFACE ${MIMALLOC_INCLUDE_DIR})
+  add_library(plogg_mimalloc_wrapper INTERFACE)
+  target_link_libraries(plogg_mimalloc_wrapper INTERFACE ${MIMALLOC_LIBRARY})
+  target_include_directories(plogg_mimalloc_wrapper INTERFACE ${MIMALLOC_INCLUDE_DIR})
 endif()
 
 set(CPM_USE_LOCAL_PACKAGES ${_TMP_CPM_USE_LOCAL_PACKAGES})
 
-set(klogg_cpm_targets
+set(plogg_cpm_targets
     xxhash
     Catch2
     roaring
@@ -358,7 +364,7 @@ set(klogg_cpm_targets
     streamvbyte
     FastPFor
 )
-foreach(target ${klogg_cpm_targets})
+foreach(target ${plogg_cpm_targets})
   if(TARGET ${target})
     get_property(
       ${target}_include_dirs

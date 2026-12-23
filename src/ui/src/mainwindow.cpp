@@ -93,7 +93,7 @@
 #include "highlightersdialog.h"
 #include "highlightersmenu.h"
 #include "issuereporter.h"
-#include "klogg_version.h"
+#include "plogg_version.h"
 #include "logger.h"
 #include "mainwindowtext.h"
 #include "openfilehelper.h"
@@ -128,7 +128,7 @@ MainWindow::MainWindow( WindowSession session )
     , signalMux_()
     , quickFindMux_( session_.getQuickFindPattern() )
     , mainTabWidget_()
-    , tempDir_( QDir::temp().filePath( "klogg_temp_" ) )
+    , tempDir_( QDir::temp().filePath( "plogg_temp_" ) )
 {
     createActions();
     createMenus();
@@ -141,10 +141,10 @@ MainWindow::MainWindow( WindowSession session )
     setGeometry( geometry.x() + 20, geometry.y() + 40, geometry.width() - 140,
                  geometry.height() - 140 );
 
-    mainIcon_.addFile( ":/images/hicolor/16x16/klogg.png" );
-    // mainIcon_.addFile( ":/images/hicolor/24x24/klogg.png" );
-    mainIcon_.addFile( ":/images/hicolor/32x32/klogg.png" );
-    mainIcon_.addFile( ":/images/hicolor/48x48/klogg.png" );
+    mainIcon_.addFile( ":/images/hicolor/16x16/plogg.png" );
+    // mainIcon_.addFile( ":/images/hicolor/24x24/plogg.png" );
+    mainIcon_.addFile( ":/images/hicolor/32x32/plogg.png" );
+    mainIcon_.addFile( ":/images/hicolor/48x48/plogg.png" );
 
     setWindowIcon( mainIcon_ );
     readSettings();
@@ -294,10 +294,10 @@ void MainWindow::loadInitialFile( QString fileName, bool followFile )
 
 void MainWindow::reTranslateUI()
 {
-    using namespace klogg::mainwindow;
+    using namespace plogg::mainwindow;
     // menu
     auto transMenu = []( const char* text ) -> auto {
-        return QApplication::translate( "klogg::mainwindow::menu", text );
+        return QApplication::translate( "plogg::mainwindow::menu", text );
     };
     fileMenu->setTitle( transMenu( menu::fileTitle ) );
     editMenu->setTitle( transMenu( menu::editTitle ) );
@@ -311,11 +311,11 @@ void MainWindow::reTranslateUI()
 
     // toolbar
     toolBar->setToolTip(
-        QApplication::translate( "klogg::mainwindow::toolbar", toolbar::toolbarTitle ) );
+        QApplication::translate( "plogg::mainwindow::toolbar", toolbar::toolbarTitle ) );
 
     // action
     auto transAction = []( const char* text ) -> auto {
-        return QApplication::translate( "klogg::mainwindow::action", text );
+        return QApplication::translate( "plogg::mainwindow::action", text );
     };
     newWindowAction->setText( transAction( action::newWindowText ) );
     newWindowAction->setStatusTip( transAction( action::newWindowStatusTip ) );
@@ -414,8 +414,8 @@ void MainWindow::reTranslateUI()
         transAction( action::predefinedFiltersDialogStatusTip ) );
 
     // trayIcon
-    trayIcon_->setToolTip( QApplication::translate( "klogg::mainwindow::trayicon",
-                                                    klogg::mainwindow::trayicon::trayiconTip ) );
+    trayIcon_->setToolTip( QApplication::translate( "plogg::mainwindow::trayicon",
+                                                    plogg::mainwindow::trayicon::trayiconTip ) );
 }
 
 int MainWindow::installLanguage( QString lang )
@@ -458,7 +458,7 @@ void MainWindow::createActions()
     const auto& config = Configuration::get();
     const auto shortcuts = config.shortcuts();
 
-    using namespace klogg::mainwindow;
+    using namespace plogg::mainwindow;
 
     newWindowAction = new QAction( tr( action::newWindowText ), this );
     newWindowAction->setStatusTip( tr( action::newWindowStatusTip ) );
@@ -733,7 +733,7 @@ void MainWindow::loadIcons()
 
 void MainWindow::createMenus()
 {
-    using namespace klogg::mainwindow;
+    using namespace plogg::mainwindow;
 
     fileMenu = menuBar()->addMenu( tr( menu::fileTitle ) );
     fileMenu->setToolTipsVisible( true );
@@ -1004,8 +1004,8 @@ void MainWindow::createToolBars()
     lineNbField->setAlignment( Qt::AlignRight | Qt::AlignVCenter );
     lineNbField->setContentsMargins( 2, 0, 2, 0 );
 
-    toolBar = addToolBar( QApplication::translate( "klogg::mainwindow::toolbar",
-                                                   klogg::mainwindow::toolbar::toolbarTitle ) );
+    toolBar = addToolBar( QApplication::translate( "plogg::mainwindow::toolbar",
+                                                   plogg::mainwindow::toolbar::toolbarTitle ) );
     toolBar->setIconSize( QSize( 16, 16 ) );
     toolBar->setMovable( false );
     toolBar->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Minimum );
@@ -1054,7 +1054,7 @@ void MainWindow::createTrayIcon()
     } );
 
     trayIcon_->setIcon( mainIcon_ );
-    trayIcon_->setToolTip( tr( klogg::mainwindow::trayicon::trayiconTip ) );
+    trayIcon_->setToolTip( tr( plogg::mainwindow::trayicon::trayiconTip ) );
     trayIcon_->setContextMenu( trayMenu );
 
     connect( trayIcon_, &QSystemTrayIcon::activated,
@@ -1223,7 +1223,7 @@ void MainWindow::closeAll( ActionInitiator initiator )
 void MainWindow::selectAll()
 {
     if ( infoLine->hasFocus() ) {
-        infoLine->setSelection( 0, klogg::isize( infoLine->text() ) );
+        infoLine->setSelection( 0, plogg::isize( infoLine->text() ) );
     }
     else if ( auto current = currentCrawlerWidget(); current != nullptr ) {
         current->selectAll();
@@ -1293,7 +1293,7 @@ void MainWindow::tryOpenClipboard( int tryTimes )
         QTimer::singleShot( 50, [ tryTimes, this ]() { tryOpenClipboard( tryTimes - 1 ); } );
     }
     else {
-        auto tempFile = new QTemporaryFile( tempDir_.filePath( "klogg_clipboard" ), this );
+        auto tempFile = new QTemporaryFile( tempDir_.filePath( "plogg_clipboard" ), this );
         if ( tempFile->open() ) {
             tempFile->write( text.toUtf8() );
             tempFile->flush();
@@ -1383,7 +1383,7 @@ void MainWindow::about()
             "<p>Copyright &copy; 2026 elpiesor</p>"
             "<p>You may modify and redistribute the program under the terms of the GPL (version 3 "
             "or later).</p>" )
-            .arg( kloggVersion(), kloggBuildDate(), kloggCommit() ) );
+            .arg( ploggVersion(), ploggBuildDate(), ploggCommit() ) );
 }
 
 void MainWindow::aboutQt()
@@ -2069,7 +2069,7 @@ void MainWindow::updateTitleBar( const QString& file_name )
     }
 
     setWindowTitle( tr( "%1 - %2%3" ).arg( shownName, tr( "plogg" ), indexPart ) + tr( " (build " )
-                    + kloggVersion() + ")" );
+                    + ploggVersion() + ")" );
 }
 
 void MainWindow::addRecentFile( const QString& fileName )
@@ -2214,10 +2214,10 @@ void MainWindow::updateFavoritesMenu()
 
     addToFavoritesMenuAction->setIcon( iconLoader_.load( "icons8-star" ) );
 
-    using namespace klogg::mainwindow;
+    using namespace plogg::mainwindow;
 
     addToFavoritesAction->setText(
-        QApplication::translate( "klogg::mainwindow::action", action::addToFavoritesText ) );
+        QApplication::translate( "plogg::mainwindow::action", action::addToFavoritesText ) );
     addToFavoritesAction->setIcon( iconLoader_.load( "icons8-star" ) );
     addToFavoritesAction->setData( true );
 
@@ -2233,7 +2233,7 @@ void MainWindow::updateFavoritesMenu()
         if ( std::any_of( favorites.begin(), favorites.end(), FullPathComparator( path ) ) ) {
 
             addToFavoritesAction->setText( QApplication::translate(
-                "klogg::mainwindow::action", action::removeFromFavoritesText ) );
+                "plogg::mainwindow::action", action::removeFromFavoritesText ) );
             addToFavoritesAction->setIcon( iconLoader_.load( "icons8-star-filled" ) );
             addToFavoritesAction->setData( false );
 

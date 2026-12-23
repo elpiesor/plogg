@@ -229,9 +229,9 @@ class CrawlerWidget : public QSplitter,
     void updateLineNumberHandler( LineNumber line, LinesCount nLines, LineColumn startCol,
                                   LineLength nSymbols );
     // Mark a line that has been clicked on the main (top) view.
-    void markLinesFromMain( const klogg::vector<LineNumber>& lines );
+    void markLinesFromMain( const plogg::vector<LineNumber>& lines );
     // Mark a line that has been clicked on the filtered (bottom) view.
-    void markLinesFromFiltered( const klogg::vector<LineNumber>& lines );
+    void markLinesFromFiltered( const plogg::vector<LineNumber>& lines );
 
     void loadingFinishedHandler( LoadingStatus status );
     // Manages the info lines to inform the user the file has changed.
@@ -481,7 +481,7 @@ class CrawlerWidget : public QSplitter,
     bool loadingInProgress_ = true;
     bool firstLoadDone_ = false;
 
-    klogg::vector<LineNumber> savedMarkedLines_;
+    plogg::vector<LineNumber> savedMarkedLines_;
 
     // Current encoding setting;
     std::optional<int> encodingMib_;

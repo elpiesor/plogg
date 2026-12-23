@@ -3,7 +3,7 @@
 //
 #pragma once
 
-namespace klogg {
+namespace plogg {
 namespace mainwindow {
 namespace menu {
 extern const char* fileTitle;
@@ -90,4 +90,4 @@ extern const char* autoEncodingStatusTip;
 
 } // namespace mainwindow
 
-} // namespace klogg
+} // namespace plogg

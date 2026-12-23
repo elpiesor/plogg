@@ -69,13 +69,13 @@ public:
         return wrappedLines_.size();
     }
 
-    klogg::vector<WrappedStringPart> mid( LineColumn start, LineLength length ) const
+    plogg::vector<WrappedStringPart> mid( LineColumn start, LineLength length ) const
     {
         auto getLength = []( const auto& view ) -> LineLength::UnderlyingType {
             return type_safe::narrow_cast<LineLength::UnderlyingType>( view.size() );
         };
 
-        klogg::vector<WrappedStringPart> resultChunks;
+        plogg::vector<WrappedStringPart> resultChunks;
         if ( wrappedLines_.size() == 1 ) {
             auto& wrappedLine = wrappedLines_.front();
             auto len = std::min( length.get(), getLength( wrappedLine ) - start.get() );
@@ -130,6 +130,6 @@ public:
     }
 
 private:
-    klogg::vector<WrappedStringPart> wrappedLines_;
+    plogg::vector<WrappedStringPart> wrappedLines_;
     QString unwrappedLine_;
 };

@@ -37,8 +37,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_CONFIGURATION_H
-#define KLOGG_CONFIGURATION_H
+#ifndef PLOGG_CONFIGURATION_H
+#define PLOGG_CONFIGURATION_H
 
 #include <QColor>
 #include <QFont>

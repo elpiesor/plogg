@@ -18,8 +18,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_FONTUTILS
-#define KLOGG_FONTUTILS
+#ifndef PLOGG_FONTUTILS
+#define PLOGG_FONTUTILS
 
 #include "log.h"
 #include <numeric>

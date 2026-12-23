@@ -73,7 +73,7 @@ class EncodingDetector {
     EncodingDetector( const EncodingDetector&& ) = delete;
     EncodingDetector& operator=( const EncodingDetector&& ) = delete;
 
-    QTextCodec* detectEncoding( const klogg::vector<char>& block ) const;
+    QTextCodec* detectEncoding( const plogg::vector<char>& block ) const;
 
   private:
     EncodingDetector() = default;

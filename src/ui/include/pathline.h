@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_PATHLINE_H
-#define KLOGG_PATHLINE_H
+#ifndef PLOGG_PATHLINE_H
+#define PLOGG_PATHLINE_H
 
 #include "infoline.h"
 
@@ -37,4 +37,4 @@ public:
 };
 
 
-#endif // KLOGG_PATHLINE_H
+#endif // PLOGG_PATHLINE_H

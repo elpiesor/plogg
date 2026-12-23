@@ -53,8 +53,8 @@
 constexpr uint8_t AppSettingsVersion = 1;
 constexpr uint8_t SessionSettingsVersion = 2;
 
-constexpr const char ApplicationSessionFile[] = "klogg";
-constexpr const char SessionSettingsFile[] = "klogg_session";
+constexpr const char ApplicationSessionFile[] = "plogg";
+constexpr const char SessionSettingsFile[] = "plogg_session";
 constexpr const char PortableExtension[] = ".conf";
 
 namespace {
@@ -115,10 +115,10 @@ void PersistentInfo::PrepareOsSettings()
     const auto format = QSettings::NativeFormat;
 #endif
 
-    appSettings_ = std::make_unique<QSettings>( format, QSettings::UserScope, "klogg",
+    appSettings_ = std::make_unique<QSettings>( format, QSettings::UserScope, "plogg",
                                                 ApplicationSessionFile );
     sessionSettings_
-        = std::make_unique<QSettings>( format, QSettings::UserScope, "klogg", SessionSettingsFile );
+        = std::make_unique<QSettings>( format, QSettings::UserScope, "plogg", SessionSettingsFile );
 
 #ifndef Q_OS_MAC
     const auto sessionSettingsPath = makeSessionSettingsPath( appSettings_->fileName() );

@@ -44,8 +44,8 @@
 **
 ****************************************************************************/
 
-#ifndef KLOGG_OPEN_FILE_HELPER_H
-#define KLOGG_OPEN_FILE_HELPER_H
+#ifndef PLOGG_OPEN_FILE_HELPER_H
+#define PLOGG_OPEN_FILE_HELPER_H
 
 #include <QApplication>
 #include <QDir>

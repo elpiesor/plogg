@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_PROGRESS_H
-#define KLOGG_PROGRESS_H
+#ifndef PLOGG_PROGRESS_H
+#define PLOGG_PROGRESS_H
 
 template <typename T, typename U>
 int calculateProgress( const T& value, const U& total )

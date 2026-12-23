@@ -17,7 +17,7 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_ACTIVE_SCREEN_H
+#ifndef PLOGG_ACTIVE_SCREEN_H
 
 #include <QWidget>
 #include <QWindow>

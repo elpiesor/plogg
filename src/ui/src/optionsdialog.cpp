@@ -118,7 +118,7 @@ void OptionsDialog::setupTabs()
     minimizeToTrayCheckBox->setVisible( false );
 #endif
 
-#ifndef KLOGG_HAS_HS
+#ifndef PLOGG_HAS_HS
     regexpEngineLabel->setVisible( false );
     regexpEngineComboBox->setVisible( false );
 #endif

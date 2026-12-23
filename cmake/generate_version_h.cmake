@@ -28,12 +28,12 @@ message("Git describe: ${GIT_DESCRIBE}")
 
 string(TIMESTAMP BUILD_DATE "%Y-%m-%d" UTC)
 
-file(WRITE generated/version.h "#ifndef GENERATED_KLOGG_VERSION_H\n")
-file(APPEND generated/version.h "#define GENERATED_KLOGG_VERSION_H\n\n")
+file(WRITE generated/version.h "#ifndef GENERATED_PLOGG_VERSION_H\n")
+file(APPEND generated/version.h "#define GENERATED_PLOGG_VERSION_H\n\n")
 
-file(APPEND generated/version.h "#define KLOGG_DATE \"${BUILD_DATE}\"\n\n")
-file(APPEND generated/version.h "#define KLOGG_GIT_VERSION \"${GIT_DESCRIBE}\"\n\n")
-file(APPEND generated/version.h "#define KLOGG_COMMIT \"${GIT_COMMIT_HASH}\"\n\n")
-file(APPEND generated/version.h "#define KLOGG_VERSION \"${BUILD_VERSION}\"\n\n")
+file(APPEND generated/version.h "#define PLOGG_DATE \"${BUILD_DATE}\"\n\n")
+file(APPEND generated/version.h "#define PLOGG_GIT_VERSION \"${GIT_DESCRIBE}\"\n\n")
+file(APPEND generated/version.h "#define PLOGG_COMMIT \"${GIT_COMMIT_HASH}\"\n\n")
+file(APPEND generated/version.h "#define PLOGG_VERSION \"${BUILD_VERSION}\"\n\n")
 
-file(APPEND generated/version.h "#endif // GENERATED_KLOGG_VERSION_H\n")
+file(APPEND generated/version.h "#endif // GENERATED_PLOGG_VERSION_H\n")

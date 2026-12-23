@@ -36,75 +36,66 @@ add_custom_target(lupdate
 )
 
 include(TranslationUtils)
-add_app_translations_resource(KLOGG_I18N_RES ${QM_FILES})
-add_qt_translations_resource(KLOGG_QT_TRANSLATION_RES zh_CN)
+add_app_translations_resource(PLOGG_I18N_RES ${QM_FILES})
+add_qt_translations_resource(PLOGG_QT_TRANSLATION_RES zh_CN)
 
 set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/cli.h
-                 ${CMAKE_CURRENT_SOURCE_DIR}/klogg.qrc 
-                 ${KLOGG_I18N_RES}
-                 ${KLOGG_QT_TRANSLATION_RES})
+                 ${CMAKE_CURRENT_SOURCE_DIR}/plogg.qrc 
+                 ${PLOGG_I18N_RES}
+                 ${PLOGG_QT_TRANSLATION_RES})
 
-set(KLOGG_UI_SOURCES
+set(PLOGG_UI_SOURCES
     ${PROJECT_SOURCE_DIR}/plugins/pythonfilters.qrc
     ${CMAKE_CURRENT_SOURCE_DIR}/messagereceiver.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/kloggapp.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ploggapp.h
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     ${DOCUMENTATION_RESOURCE}
     ${ICON_FILE}
 )
 
-set(KLOGG_GREP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/klogg_grep.cpp)
+set(PLOGG_GREP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/plogg_grep.cpp)
 
 set(MAIN_LIBS
-    klogg_logdata
-    klogg_crash_handler
+    plogg_logdata
+    plogg_crash_handler
     roaring
     kdsingleapp
 )
 
-add_executable(klogg ${OS_BUNDLE} ${MAIN_SOURCES} ${KLOGG_UI_SOURCES})
-add_executable(klogg_portable ${OS_BUNDLE} ${MAIN_SOURCES} ${KLOGG_UI_SOURCES})
-add_executable(klogg_grep ${MAIN_SOURCES} ${KLOGG_GREP_SOURCES})
+add_executable(plogg ${OS_BUNDLE} ${MAIN_SOURCES} ${PLOGG_UI_SOURCES})
+add_executable(plogg_portable ${OS_BUNDLE} ${MAIN_SOURCES} ${PLOGG_UI_SOURCES})
+add_executable(plogg_grep ${MAIN_SOURCES} ${PLOGG_GREP_SOURCES})
 
-add_dependencies(ci_build klogg klogg_grep)
+add_dependencies(ci_build plogg plogg_grep)
 
 if(WIN32)
-  add_dependencies(ci_build klogg_portable)
+  add_dependencies(ci_build plogg_portable)
 endif()
 
-# The programs are called plogg. The targets keep their klogg names, so that
-# existing commands such as "ninja klogg" still work. Only Linux is renamed:
-# the packaging for the other systems still refers to the old file names.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  set_target_properties(klogg PROPERTIES OUTPUT_NAME plogg)
-  set_target_properties(klogg_portable PROPERTIES OUTPUT_NAME plogg_portable)
-  set_target_properties(klogg_grep PROPERTIES OUTPUT_NAME plogg_grep)
+set_target_properties(plogg PROPERTIES AUTORCC ON)
+set_target_properties(plogg PROPERTIES AUTOMOC ON)
+set_target_properties(plogg_portable PROPERTIES AUTORCC ON)
+set_target_properties(plogg_portable PROPERTIES AUTOMOC ON)
+set_target_properties(plogg_grep PROPERTIES AUTORCC ON)
+set_target_properties(plogg_grep PROPERTIES AUTOMOC ON)
+
+if(PLOGG_USE_LTO)
+  set_property(TARGET plogg PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+  set_property(TARGET plogg_portable PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+  set_property(TARGET plogg_grep PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
 endif()
 
-set_target_properties(klogg PROPERTIES AUTORCC ON)
-set_target_properties(klogg PROPERTIES AUTOMOC ON)
-set_target_properties(klogg_portable PROPERTIES AUTORCC ON)
-set_target_properties(klogg_portable PROPERTIES AUTOMOC ON)
-set_target_properties(klogg_grep PROPERTIES AUTORCC ON)
-set_target_properties(klogg_grep PROPERTIES AUTOMOC ON)
+target_link_libraries(plogg PUBLIC ${MAIN_LIBS} plogg_ui)
+target_link_libraries(plogg_portable PUBLIC ${MAIN_LIBS} plogg_ui)
+target_link_libraries(plogg_grep PUBLIC ${MAIN_LIBS})
 
-if(KLOGG_USE_LTO)
-  set_property(TARGET klogg PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
-  set_property(TARGET klogg_portable PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
-  set_property(TARGET klogg_grep PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
-endif()
-
-target_link_libraries(klogg PUBLIC ${MAIN_LIBS} klogg_ui)
-target_link_libraries(klogg_portable PUBLIC ${MAIN_LIBS} klogg_ui)
-target_link_libraries(klogg_grep PUBLIC ${MAIN_LIBS})
-
-target_compile_definitions(klogg_portable PUBLIC -DKLOGG_PORTABLE)
+target_compile_definitions(plogg_portable PUBLIC -DPLOGG_PORTABLE)
 
 if(WIN32)
 
-  target_sources(klogg PRIVATE ${ProductVersionResourceFiles})
-  target_sources(klogg_portable PRIVATE ${ProductVersionResourceFiles})
-  target_sources(klogg_grep PRIVATE ${ProductVersionResourceFiles})
+  target_sources(plogg PRIVATE ${ProductVersionResourceFiles})
+  target_sources(plogg_portable PRIVATE ${ProductVersionResourceFiles})
+  target_sources(plogg_grep PRIVATE ${ProductVersionResourceFiles})
 
 elseif(APPLE)
   set_source_files_properties(${ICON_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
@@ -127,7 +118,7 @@ elseif(APPLE)
 endif()
 
 install(
-  TARGETS klogg
+  TARGETS plogg
   DESTINATION ${CMAKE_INSTALL_BINDIR}
   BUNDLE DESTINATION .
 )
@@ -135,25 +126,25 @@ install(
 if(WIN32)
   if(TARGET tbb)
     add_custom_command(
-      TARGET klogg
+      TARGET plogg
       POST_BUILD
-      COMMAND cmake -E copy $<TARGET_FILE:tbb> $<TARGET_FILE_DIR:klogg>
+      COMMAND cmake -E copy $<TARGET_FILE:tbb> $<TARGET_FILE_DIR:plogg>
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
       COMMENT "Copy tbb"
     )
   endif()
   if(TARGET tbbmalloc_proxy)
     add_custom_command(
-      TARGET klogg
+      TARGET plogg
       POST_BUILD
-      COMMAND cmake -E copy $<TARGET_FILE:tbbmalloc> $<TARGET_FILE_DIR:klogg>
+      COMMAND cmake -E copy $<TARGET_FILE:tbbmalloc> $<TARGET_FILE_DIR:plogg>
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
       COMMENT "Copy tbbmalloc"
     )
     add_custom_command(
-      TARGET klogg
+      TARGET plogg
       POST_BUILD
-      COMMAND cmake -E copy $<TARGET_FILE:tbbmalloc_proxy> $<TARGET_FILE_DIR:klogg>
+      COMMAND cmake -E copy $<TARGET_FILE:tbbmalloc_proxy> $<TARGET_FILE_DIR:plogg>
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
       COMMENT "Copy tbbmalloc_proxy"
     )

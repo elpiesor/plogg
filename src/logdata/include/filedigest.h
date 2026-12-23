@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_FILEDIGEST_H
-#define KLOGG_FILEDIGEST_H
+#ifndef PLOGG_FILEDIGEST_H
+#define PLOGG_FILEDIGEST_H
 
 #include <memory>
 #include <QByteArray>
@@ -42,4 +42,4 @@ class FileDigest {
     std::unique_ptr<DigestInternalState> m_state;
 };
 
-#endif // KLOGG_FILEDIGEST_H
+#endif // PLOGG_FILEDIGEST_H

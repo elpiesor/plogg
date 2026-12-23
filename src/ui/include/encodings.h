@@ -2,8 +2,8 @@
 // Created by omni on 16.12.2019.
 //
 
-#ifndef KLOGG_ENCODINGS_H
-#define KLOGG_ENCODINGS_H
+#ifndef PLOGG_ENCODINGS_H
+#define PLOGG_ENCODINGS_H
 
 #ifdef Q_OS_WIN
 #define WIN32_LEAN_AND_MEAN
@@ -48,14 +48,14 @@ class EncodingMenu {
         const auto supportedEncodings = EncodingMenu::supportedEncodings();
         const auto defaultEncodingMib = Configuration::get().defaultEncodingMib();
 
-        using namespace klogg::mainwindow;
+        using namespace plogg::mainwindow;
         QMenu* encodingsMenu = new QMenu(
-            QApplication::translate( "klogg::mainwindow::menu", menu::encodingTitle ) );
+            QApplication::translate( "plogg::mainwindow::menu", menu::encodingTitle ) );
 
         auto autoEncoding = encodingsMenu->addAction(
-            QApplication::translate( "klogg::mainwindow::action", action::autoEncodingText ) );
+            QApplication::translate( "plogg::mainwindow::action", action::autoEncodingText ) );
         autoEncoding->setStatusTip(
-            QApplication::translate( "klogg::mainwindow::action", action::autoEncodingStatusTip ) );
+            QApplication::translate( "plogg::mainwindow::action", action::autoEncodingStatusTip ) );
         autoEncoding->setCheckable( true );
         autoEncoding->setActionGroup( actionGroup );
         autoEncoding->setChecked( defaultEncodingMib < 0 );
@@ -101,4 +101,4 @@ class EncodingMenu {
     }
 };
 
-#endif // KLOGG_ENCODINGS_H
+#endif // PLOGG_ENCODINGS_H

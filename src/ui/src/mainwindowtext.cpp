@@ -6,7 +6,7 @@
 
 #include <QtGlobal>
 
-using namespace klogg::mainwindow;
+using namespace plogg::mainwindow;
 
 // menu
 const char* menu::fileTitle = QT_TR_NOOP( "&File" );

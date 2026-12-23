@@ -101,12 +101,12 @@ class PluginRows final : public AbstractLogData {
         const auto& data = row.source ? source_ : output_;
         return expanded ? data.getExpandedLineString( row.line ) : data.getLineString( row.line );
     }
-    klogg::vector<QString> lines( LineNumber first, LinesCount count, bool expanded ) const
+    plogg::vector<QString> lines( LineNumber first, LinesCount count, bool expanded ) const
     {
         std::shared_lock lock( mutex_ );
         if ( extra_.empty() )
             return expanded ? output_.getExpandedLines( first, count ) : output_.getLines( first, count );
-        klogg::vector<QString> result;
+        plogg::vector<QString> result;
         result.reserve( count.get() );
         for ( auto i = first; i < first + count; ++i )
             result.push_back( text( i, expanded ) );
@@ -122,9 +122,9 @@ class PluginRows final : public AbstractLogData {
         std::shared_lock lock( mutex_ );
         return text( i, true );
     }
-    klogg::vector<QString> doGetLines( LineNumber i, LinesCount n ) const override
+    plogg::vector<QString> doGetLines( LineNumber i, LinesCount n ) const override
     { return lines( i, n, false ); }
-    klogg::vector<QString> doGetExpandedLines( LineNumber i, LinesCount n ) const override
+    plogg::vector<QString> doGetExpandedLines( LineNumber i, LinesCount n ) const override
     { return lines( i, n, true ); }
     LineNumber doGetLineNumber( LineNumber i ) const override { return i; }
     LinesCount doGetNbLine() const override

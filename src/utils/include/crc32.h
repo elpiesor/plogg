@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_CRC32_H
-#define KLOGG_CRC32_H
+#ifndef PLOGG_CRC32_H
+#define PLOGG_CRC32_H
 
 #include <QByteArray>
 

@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_COLORLABELSMANAGER_H
-#define KLOGG_COLORLABELSMANAGER_H
+#ifndef PLOGG_COLORLABELSMANAGER_H
+#define PLOGG_COLORLABELSMANAGER_H
 
 #include "abstractlogview.h"
 #include <optional>

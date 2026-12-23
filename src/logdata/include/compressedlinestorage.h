@@ -67,10 +67,10 @@ public:
     }
     OffsetInFile at( LineNumber i ) const;
 
-    klogg::vector<OffsetInFile> range( LineNumber firstLine, LinesCount count ) const;
+    plogg::vector<OffsetInFile> range( LineNumber firstLine, LinesCount count ) const;
 
     // Add one list to the other
-    void append_list( const klogg::vector<OffsetInFile>& positions );
+    void append_list( const plogg::vector<OffsetInFile>& positions );
 
     // Pop the last element of the storage
     void pop_back();
@@ -86,12 +86,12 @@ private:
         size_t packetStorageOffset{};
     };
 
-    klogg::vector<BlockMetadata> blocks_;
-    klogg::vector<uint8_t> packedLinesStorage_;
+    plogg::vector<BlockMetadata> blocks_;
+    plogg::vector<uint8_t> packedLinesStorage_;
     size_t packedLinesStorageUsedSize_ = 0;
 
-    klogg::vector<OffsetInFile> currentLinesBlock_;
-    klogg::vector<uint32_t> currentLinesBlockShifted_;
+    plogg::vector<OffsetInFile> currentLinesBlock_;
+    plogg::vector<uint32_t> currentLinesBlockShifted_;
 
     // Total number of lines in storage
     LinesCount nbLines_;

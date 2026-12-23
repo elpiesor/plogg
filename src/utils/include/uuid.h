@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_UUID_H
-#define KLOGG_UUID_H
+#ifndef PLOGG_UUID_H
+#define PLOGG_UUID_H
 
 #include <QUuid>
 
@@ -27,4 +27,4 @@ inline QString generateIdFromUuid()
     return QUuid::createUuid().toString().remove( '{' ).remove( '}' ).remove( '-' );
 }
 
-#endif // KLOGG_UUID_H
+#endif // PLOGG_UUID_H

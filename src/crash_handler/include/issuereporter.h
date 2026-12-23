@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_ISSUE_REPORTER_H
-#define KLOGG_ISSUE_REPORTER_H
+#ifndef PLOGG_ISSUE_REPORTER_H
+#define PLOGG_ISSUE_REPORTER_H
 
 #include <QString>
 

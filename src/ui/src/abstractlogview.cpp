@@ -184,7 +184,7 @@ int textWidth( const QFontMetrics& fm, const QStringView& text )
     if ( text.isEmpty() ) {
         return 0;
     }
-    return textWidth( fm, QString::fromRawData( text.data(), klogg::isize( text ) ) );
+    return textWidth( fm, QString::fromRawData( text.data(), plogg::isize( text ) ) );
 }
 
 std::unique_ptr<QPainter> pixmapPainter( QPaintDevice* paintDevice, const QFont& font )
@@ -335,7 +335,7 @@ public:
                 painter->setPen( chunk.foreColor() );
                 painter->drawText(
                     xPos, yPos + fontAscent,
-                    QString::fromRawData( chunkText.data(), klogg::isize( chunkText ) ) );
+                    QString::fromRawData( chunkText.data(), plogg::isize( chunkText ) ) );
 
                 xPos += chunkWidth;
             }
@@ -349,7 +349,7 @@ public:
     }
 
 private:
-    klogg::vector<LineChunk> chunks_;
+    plogg::vector<LineChunk> chunks_;
     QColor backColor_;
 };
 
@@ -1460,7 +1460,7 @@ void AbstractLogView::saveLinesToFile( LineNumber begin, LineNumber end )
 
     QProgressDialog progressDialog( this );
     progressDialog.setLabelText( tr( "Saving content to %1" ).arg( filename ) );
-    klogg::vector<std::pair<LineNumber, LinesCount>> offsets;
+    plogg::vector<std::pair<LineNumber, LinesCount>> offsets;
     auto lineOffset = begin;
     const auto chunkSize = 5000_lcount;
     offsets.reserve( ( end - ( lineOffset + chunkSize ) ).get() );
@@ -1482,7 +1482,7 @@ void AbstractLogView::saveLinesToFile( LineNumber begin, LineNumber end )
              [ &interruptRequest ]() { interruptRequest.set(); } );
 
     tbb::flow::graph saveFileGraph;
-    using LinesData = std::pair<klogg::vector<QString>, bool>;
+    using LinesData = std::pair<plogg::vector<QString>, bool>;
     auto lineReader = tbb::flow::input_node<LinesData>(
         saveFileGraph,
         [ this, &offsets, &interruptRequest, &progressDialog, offsetIndex = 0u,
@@ -1849,8 +1849,8 @@ FilePosition AbstractLogView::convertCoordToFilePos( const QPoint& pos ) const
         = useTextWrap_ ? wrappedString.wrappedLine( wrappedLineIndex )
                        : lineText.mid( firstCol_.get(), getNbVisibleCols().get() );
 
-    klogg::vector<LineColumn> possibleColumns( static_cast<size_t>( visibleText.size() ) );
-    klogg::vector<int> columnsWidth( static_cast<size_t>( visibleText.size() ), -1 );
+    plogg::vector<LineColumn> possibleColumns( static_cast<size_t>( visibleText.size() ) );
+    plogg::vector<int> columnsWidth( static_cast<size_t>( visibleText.size() ), -1 );
     std::iota( possibleColumns.begin(), possibleColumns.end(), 0_lcol );
 
     const auto columnIt = std::lower_bound(
@@ -1946,7 +1946,7 @@ void AbstractLogView::jumpToStartOfLine()
     horizontalScrollBar()->setValue( 0 );
 }
 
-LineLength AbstractLogView::maxLineLength( const klogg::vector<LineNumber>& lines ) const
+LineLength AbstractLogView::maxLineLength( const plogg::vector<LineNumber>& lines ) const
 {
     const auto longestLine = std::max_element(
         lines.cbegin(), lines.cend(), [ this ]( const auto& lhs, const auto& rhs ) {
@@ -1971,10 +1971,10 @@ void AbstractLogView::jumpToRightOfScreen()
 {
     const auto nbVisibleLines = getNbVisibleLines();
 
-    klogg::vector<LineNumber::UnderlyingType> visibleLinesNumbers( nbVisibleLines.get() );
+    plogg::vector<LineNumber::UnderlyingType> visibleLinesNumbers( nbVisibleLines.get() );
     std::iota( visibleLinesNumbers.begin(), visibleLinesNumbers.end(), firstLine_.get() );
 
-    klogg::vector<LineNumber> visibleLines( nbVisibleLines.get() );
+    plogg::vector<LineNumber> visibleLines( nbVisibleLines.get() );
     std::transform( visibleLinesNumbers.cbegin(), visibleLinesNumbers.cend(), visibleLines.begin(),
                     []( auto number ) { return LineNumber{ number }; } );
     horizontalScrollBar()->setValue( type_safe::narrow_cast<int>(
@@ -2384,7 +2384,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
         patternHighlight->setForeColor( Qt::black );
     }
 
-    klogg::vector<Highlighter> additionalHighlighters;
+    plogg::vector<Highlighter> additionalHighlighters;
     for ( auto i = 0u; i < quickHighlighters_.size(); ++i ) {
         const auto quickHighlighterIndex = static_cast<int>( i );
         if ( quickHighlighterIndex >= quickHighlighters.size() ) {
@@ -2407,7 +2407,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
     // Position in pixel of the base line of the line to print
     int yPos = 0;
     wrappedLinesInfo_.clear();
-    klogg::vector<std::pair<QColor, QColor>> highlightColors;
+    plogg::vector<std::pair<QColor, QColor>> highlightColors;
     for ( auto currentLine = 0_lcount; currentLine < nbLines; ++currentLine ) {
         const auto lineNumber = firstLine_ + currentLine;
         QString logLine = logLines[ currentLine.get() ];
@@ -2439,14 +2439,14 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
                 }
 
                 if ( patternHighlight ) {
-                    klogg::vector<HighlightedMatch> patternMatches;
+                    plogg::vector<HighlightedMatch> patternMatches;
                     patternHighlight->matchLine( logLine, patternMatches );
                     highlighterMatches.addMatches( patternMatches );
                 }
 
                 // highlighterMatches.reserve( additionalHighlighters.size() );
                 for ( const auto& highlighter : additionalHighlighters ) {
-                    klogg::vector<HighlightedMatch> patternMatches;
+                    plogg::vector<HighlightedMatch> patternMatches;
                     highlighter.matchLine( logLine, patternMatches );
                     highlighterMatches.addMatches( patternMatches );
                 }
@@ -2478,7 +2478,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
                                      match.foreColor(), match.backColor() };
         };
 
-        klogg::vector<HighlightedMatch> sortedHighlights = highlighterMatches.matches();
+        plogg::vector<HighlightedMatch> sortedHighlights = highlighterMatches.matches();
         std::transform( sortedHighlights.begin(), sortedHighlights.end(), sortedHighlights.begin(),
                         untabifyHighlight );
 
@@ -2503,7 +2503,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
             expandedLine.append( QLatin1Char( ' ' ) );
 
         // Has the line got elements to be highlighted
-        klogg::vector<HighlightedMatch> quickFindMatches;
+        plogg::vector<HighlightedMatch> quickFindMatches;
         quickFindPattern_->matchLine( expandedLine, quickFindMatches );
         allHighlights.addMatches( quickFindMatches );
 
@@ -2516,7 +2516,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
         }
 
         const auto wrappedLineLength
-            = useTextWrap_ ? nbVisibleCols : LineLength{ klogg::isize( expandedLine ) + 1 };
+            = useTextWrap_ ? nbVisibleCols : LineLength{ plogg::isize( expandedLine ) + 1 };
         const WrappedString wrappedLineView{ expandedLine, wrappedLineLength };
         const auto finalLineHeight
             = fontHeight * static_cast<int>( wrappedLineView.wrappedLinesCount() );
@@ -2527,9 +2527,9 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
 
         LineDrawer lineDrawer( backColor );
         const auto firstVisibleColumn = std::clamp( useTextWrap_ ? 0_lcol : firstCol_, 0_lcol,
-                                                    LineColumn{ klogg::isize( expandedLine ) } );
+                                                    LineColumn{ plogg::isize( expandedLine ) } );
         const auto lastVisibleColumn
-            = useTextWrap_ ? LineColumn{ klogg::isize( expandedLine ) } : firstCol_ + nbVisibleCols;
+            = useTextWrap_ ? LineColumn{ plogg::isize( expandedLine ) } : firstCol_ + nbVisibleCols;
         allHighlights.clamp( firstVisibleColumn, lastVisibleColumn );
 
         if ( !allHighlights.empty() && !expandedLine.isEmpty() ) {
@@ -2553,7 +2553,7 @@ void AbstractLogView::drawTextArea( QPaintDevice* paintDevice )
                 auto matchLengthInString = match.size();
                 if ( matchEnd >= LineColumn{ expandedLine.size() } ) {
                     matchLengthInString
-                        = LineLength{ klogg::isize( expandedLine ) - match.startColumn().get() };
+                        = LineLength{ plogg::isize( expandedLine ) - match.startColumn().get() };
                 }
                 if ( matchLengthInString > 0_length ) {
                     lineDrawer.addChunk( match.startColumn(), matchEnd, match.foreColor(),

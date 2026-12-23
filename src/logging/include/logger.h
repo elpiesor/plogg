@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_LOGGER_H
-#define KLOGG_LOGGER_H
+#ifndef PLOGG_LOGGER_H
+#define PLOGG_LOGGER_H
 
 #include <cstdint>
 

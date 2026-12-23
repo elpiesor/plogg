@@ -137,7 +137,7 @@ class Selection {
     // If so, returns the portion position.
     Portion getPortionForLine( LineNumber line ) const;
     // Get a list of selected line(s), in order.
-    klogg::vector<LineNumber> getLines() const;
+    plogg::vector<LineNumber> getLines() const;
 
     LinesCount getSelectedLinesCount() const;
 

@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_CPU_INFO_H
-#define KLOGG_CPU_INFO_H
+#ifndef PLOGG_CPU_INFO_H
+#define PLOGG_CPU_INFO_H
 
 enum class CpuInstructions : unsigned {
     /// Indicates that no SIMD instructions are supported

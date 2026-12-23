@@ -83,7 +83,7 @@ EncodingParameters::EncodingParameters( const QTextCodec* codec )
         = encodedLineFeed[ 0 ] == '\n' ? 0 : ( static_cast<int>( encodedLineFeed.size() ) - 1 );
 }
 
-QTextCodec* EncodingDetector::detectEncoding( const klogg::vector<char>& block ) const
+QTextCodec* EncodingDetector::detectEncoding( const plogg::vector<char>& block ) const
 {
     UniqueLock lock( mutex_ );
 
@@ -107,7 +107,7 @@ QTextCodec* EncodingDetector::detectEncoding( const klogg::vector<char>& block )
         }
     }
 
-    QByteArray blockArray = QByteArray::fromRawData( block.data(), klogg::isize( block ) );
+    QByteArray blockArray = QByteArray::fromRawData( block.data(), plogg::isize( block ) );
 
     auto encodingGuess = uchardetCodec ? QTextCodec::codecForUtfText( blockArray, uchardetCodec )
                                        : QTextCodec::codecForUtfText( blockArray );

@@ -27,7 +27,7 @@
 class BooleanExpressionEvaluator {
   public:
     BooleanExpressionEvaluator( const std::string& expression,
-                                const klogg::vector<RegularExpressionPattern>& patterns );
+                                const plogg::vector<RegularExpressionPattern>& patterns );
 
     bool isValid() const
     {
@@ -51,7 +51,7 @@ class BooleanExpressionEvaluator {
     exprtk::expression<double> expression_;
     exprtk::parser<double> parser_;
 
-    klogg::vector<double*> variables_;
+    plogg::vector<double*> variables_;
 
     double precomputedResults_[16];
 };

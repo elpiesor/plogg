@@ -316,7 +316,7 @@ void SearchOperation::doSearch( SearchData& searchData, LineNumber initialLine )
     using PatternMatcherPtr = std::unique_ptr<PatternMatcher>;
     using MatcherContext = std::tuple<PatternMatcherPtr, microseconds, RegexMatcherNode>;
 
-    klogg::vector<MatcherContext> regexMatchers;
+    plogg::vector<MatcherContext> regexMatchers;
     regexMatchers.reserve( matchingThreadsCount );
     RegularExpression regularExpression{ regexp_ };
     for ( auto index = 0u; index < matchingThreadsCount; ++index ) {

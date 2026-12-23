@@ -36,8 +36,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_PERSISTENTINFO_H
-#define KLOGG_PERSISTENTINFO_H
+#ifndef PLOGG_PERSISTENTINFO_H
+#define PLOGG_PERSISTENTINFO_H
 
 #include <memory>
 

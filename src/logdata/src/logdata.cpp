@@ -396,7 +396,7 @@ QString LogData::doGetExpandedLineString( LineNumber line ) const
 // Note this function is also called from the LogFilteredDataWorker thread, so
 // data must be protected because they are changed in the main thread (by
 // indexingFinished).
-klogg::vector<QString> LogData::doGetLines( LineNumber first_line, LinesCount number ) const
+plogg::vector<QString> LogData::doGetLines( LineNumber first_line, LinesCount number ) const
 {
     return getLinesFromFile( first_line, number, []( QString&& lineData ) {
         if ( lineData.endsWith( QChar::CarriageReturn ) ) {
@@ -406,7 +406,7 @@ klogg::vector<QString> LogData::doGetLines( LineNumber first_line, LinesCount nu
     } );
 }
 
-klogg::vector<QString> LogData::doGetExpandedLines( LineNumber first_line, LinesCount number ) const
+plogg::vector<QString> LogData::doGetExpandedLines( LineNumber first_line, LinesCount number ) const
 {
     return getLinesFromFile( first_line, number, []( QString&& lineData ) {
         return untabify( std::move( lineData ) );
@@ -444,7 +444,7 @@ LogData::RawLines LogData::getLinesRaw( LineNumber firstLine, LinesCount number 
                   ? 0
                   : scopedAccessor.getEndOfLineOffset( firstLine - 1_lcount ).get();
 
-        klogg::vector<OffsetInFile> endOfLines
+        plogg::vector<OffsetInFile> endOfLines
             = scopedAccessor.getEndOfLineOffsets( firstLine, number );
 
         const auto lastByte = endOfLines.back().get();
@@ -476,16 +476,16 @@ LogData::RawLines LogData::getLinesRaw( LineNumber firstLine, LinesCount number 
     }
 }
 
-klogg::vector<QString> LogData::getLinesFromFile( LineNumber firstLine, LinesCount number,
+plogg::vector<QString> LogData::getLinesFromFile( LineNumber firstLine, LinesCount number,
                                                   QString ( *processLine )( QString&& ) ) const
 {
     LOG_DEBUG << "firstLine:" << firstLine << " nb:" << number;
 
     if ( number.get() == 0 ) {
-        return klogg::vector<QString>();
+        return plogg::vector<QString>();
     }
 
-    klogg::vector<QString> processedLines;
+    plogg::vector<QString> processedLines;
     try {
         const auto rawLines = getLinesRaw( firstLine, number );
         auto decodedLines = rawLines.decodeLines();
@@ -524,13 +524,13 @@ void LogData::doDetachReader() const
     attached_file_->detachReader();
 }
 
-klogg::vector<QString> LogData::RawLines::decodeLines() const
+plogg::vector<QString> LogData::RawLines::decodeLines() const
 {
     if ( this->endOfLines.empty() ) {
-        return klogg::vector<QString>();
+        return plogg::vector<QString>();
     }
 
-    klogg::vector<QString> decodedLines;
+    plogg::vector<QString> decodedLines;
     decodedLines.reserve( this->endOfLines.size() );
 
     try {
@@ -548,7 +548,7 @@ klogg::vector<QString> LogData::RawLines::decodeLines() const
                 break;
             }
 
-            if ( lineStart + length > klogg::ssize( buffer ) ) {
+            if ( lineStart + length > plogg::ssize( buffer ) ) {
                 decodedLines.emplace_back( "PLOGG WARNING: file read failed" );
                 LOG_WARNING << "not enough data in buffer";
                 break;
@@ -578,9 +578,9 @@ klogg::vector<QString> LogData::RawLines::decodeLines() const
     return decodedLines;
 }
 
-klogg::vector<std::string_view> LogData::RawLines::buildUtf8View() const
+plogg::vector<std::string_view> LogData::RawLines::buildUtf8View() const
 {
-    klogg::vector<std::string_view> lines;
+    plogg::vector<std::string_view> lines;
     if ( this->endOfLines.empty() || textDecoder.decoder == nullptr ) {
         return lines;
     }
@@ -601,10 +601,10 @@ klogg::vector<std::string_view> LogData::RawLines::buildUtf8View() const
             QString utf16Data;
             if ( prefilterPattern.pattern().isEmpty() && textDecoder.encodingParams.isUtf16LE ) {
                 utf16Data = QString::fromRawData( reinterpret_cast<const QChar*>( buffer.data() ),
-                                                  klogg::isize( buffer ) / 2 );
+                                                  plogg::isize( buffer ) / 2 );
             }
             else {
-                utf16Data = textDecoder.decoder->toUnicode( buffer.data(), klogg::isize( buffer ) );
+                utf16Data = textDecoder.decoder->toUnicode( buffer.data(), plogg::isize( buffer ) );
             }
 
             if ( !prefilterPattern.pattern().isEmpty() ) {
@@ -640,7 +640,7 @@ klogg::vector<std::string_view> LogData::RawLines::buildUtf8View() const
     } catch ( const std::exception& e ) {
         LOG_ERROR << "failed to transform lines to utf8 " << e.what();
         const auto lastLineOffset = utf8Data_.size();
-        // utf8Data_.append( "KLOGG WARNING: not enough memory, try decrease search buffer" );
+        // utf8Data_.append( "PLOGG WARNING: not enough memory, try decrease search buffer" );
         lines.reserve( this->endOfLines.size() - lines.size() );
         while ( lines.size() < this->endOfLines.size() ) {
             lines.emplace_back( utf8Data_.data() + lastLineOffset,

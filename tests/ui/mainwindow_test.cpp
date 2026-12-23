@@ -103,13 +103,13 @@ SCENARIO( "Main window tests", "[ui]" )
         {
             runInUiThread( [&mainWindow] {
                 LOG_INFO << "Load file";
-                mainWindow->loadInitialFile( "klogg.conf", false );
+                mainWindow->loadInitialFile( "plogg.conf", false );
             } );
 
             THEN( "Path line has file name" )
             {
                 REQUIRE(
-                    waitUiState( [&] { return filePathLabel->text().contains( "klogg.conf" ); } ) );
+                    waitUiState( [&] { return filePathLabel->text().contains( "plogg.conf" ); } ) );
 
                 AND_THEN( "Has one tab" )
                 {
@@ -478,8 +478,8 @@ SCENARIO( "A plugin with a window can tell the main window to open a file", "[ui
     const auto first = write( "first.log", "one\n" );
     const auto target = write( "target.log", "a\nb\nc\n" );
     // A stand-in for a Tk window: it answers the "gui" command like the window would.
-    REQUIRE( QDir( dir.path() ).mkpath( "config/klogg/plugins" ) );
-    write( "config/klogg/plugins/auto_gui.py",
+    REQUIRE( QDir( dir.path() ).mkpath( "config/plogg/plugins" ) );
+    write( "config/plogg/plugins/auto_gui.py",
            "PLUGIN_TYPE = 'filter'\nPLUGIN_NAME = 'Auto GUI'\nPLUGIN_RUNTIME = 'server'\n"
            "PLUGIN_GUI = 'Auto GUI window'\n"
            "import json, sys\nfor line in sys.stdin:\n"
@@ -521,7 +521,7 @@ SCENARIO( "A plugin with a window can tell the main window to open a file", "[ui
     } ) );
 }
 
-SCENARIO( "Search in directory works in a klogg that has no files open", "[ui][python][standalone]" )
+SCENARIO( "Search in directory works in a plogg that has no files open", "[ui][python][standalone]" )
 {
     if ( QStandardPaths::findExecutable( "python3" ).isEmpty() )
         return;
@@ -594,9 +594,9 @@ SCENARIO( "A plugin file that starts with DISABLED is ignored", "[ui][python][di
 {
     QTemporaryDir dir;
     REQUIRE( dir.isValid() );
-    REQUIRE( QDir( dir.path() ).mkpath( "config/klogg/plugins" ) );
+    REQUIRE( QDir( dir.path() ).mkpath( "config/plogg/plugins" ) );
     auto write = [ & ]( const QString& name, const QByteArray& content ) {
-        QFile file( dir.filePath( "config/klogg/plugins/" + name ) );
+        QFile file( dir.filePath( "config/plogg/plugins/" + name ) );
         REQUIRE( file.open( QIODevice::WriteOnly ) );
         REQUIRE( file.write( content ) == content.size() );
         return file.fileName();

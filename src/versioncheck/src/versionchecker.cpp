@@ -40,7 +40,7 @@
 #include "configuration.h"
 #include "log.h"
 
-#include "klogg_version.h"
+#include "plogg_version.h"
 
 namespace {
 
@@ -161,7 +161,7 @@ void VersionChecker::checkVersionData( QByteArray versionData )
     QString url;
     const auto stableVersions = latestVersionMap.value( "releases" ).toList();
 
-    const auto currentVersion = kloggVersion();
+    const auto currentVersion = ploggVersion();
     if ( std::any_of( stableVersions.begin(), stableVersions.end(),
                       [ &currentVersion ]( const auto& version ) {
                           return version.toString() == currentVersion;

@@ -61,7 +61,7 @@ void PathLine::contextMenuEvent( QContextMenuEvent* event )
              [ this ]( auto ) { sendTextToClipboard( this->selectedText() ); } );
 
     connect( selectAll, &QAction::triggered, this,
-             [ this ]( auto ) { setSelection( 0, klogg::isize( this->text() ) ); } );
+             [ this ]( auto ) { setSelection( 0, plogg::isize( this->text() ) ); } );
 
     menu.exec( event->globalPos() );
 }

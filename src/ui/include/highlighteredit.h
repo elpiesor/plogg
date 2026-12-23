@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_HIGHLIGHTEREDIT_H
-#define KLOGG_HIGHLIGHTEREDIT_H
+#ifndef PLOGG_HIGHLIGHTEREDIT_H
+#define PLOGG_HIGHLIGHTEREDIT_H
 
 #include <QWidget>
 
@@ -57,4 +57,4 @@ class HighlighterEdit : public QWidget, public Ui::HighlighterEdit {
     Highlighter highlighter_;
 };
 
-#endif // KLOGG_HIGHLIGHTEREDIT_H
+#endif // PLOGG_HIGHLIGHTEREDIT_H

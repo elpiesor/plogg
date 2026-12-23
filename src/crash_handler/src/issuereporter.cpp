@@ -26,7 +26,7 @@
 #include <string>
 #include <tbb/version.h>
 
-#include "klogg_version.h"
+#include "plogg_version.h"
 
 #include "issuereporter.h"
 
@@ -91,9 +91,9 @@ void IssueReporter::reportIssue( IssueTemplate issueTemplate, const QString& inf
         break;
     }
 
-    const auto version = kloggVersion();
-    const auto buildDate = kloggBuildDate();
-    const auto commit = kloggCommit();
+    const auto version = ploggVersion();
+    const auto buildDate = ploggBuildDate();
+    const auto commit = ploggCommit();
 
     const auto os = QSysInfo::prettyProductName();
     const auto kernelType = QSysInfo::kernelType();

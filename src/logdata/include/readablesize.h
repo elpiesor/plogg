@@ -17,12 +17,12 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_READABLESIZE_H
-#define KLOGG_READABLESIZE_H
+#ifndef PLOGG_READABLESIZE_H
+#define PLOGG_READABLESIZE_H
 
 #include <QString>
 
 // Returns the size in human readable format
 QString readableSize( uint64_t size );
 
-#endif // KLOGG_READABLESIZE_H
+#endif // PLOGG_READABLESIZE_H

@@ -114,7 +114,7 @@ public:
         return data_->getEndOfLineOffset( line );
     }
 
-    klogg::vector<OffsetInFile> getEndOfLineOffsets( LineNumber line, LinesCount count ) const
+    plogg::vector<OffsetInFile> getEndOfLineOffsets( LineNumber line, LinesCount count ) const
     {
       return data_->getEndOfLineOffsets(line, count);
     }
@@ -140,7 +140,7 @@ public:
 
     // Atomically add to all the existing
     // indexing data.
-    void addAll( const klogg::vector<char>& block, LineLength length,
+    void addAll( const plogg::vector<char>& block, LineLength length,
                  const FastLinePositionArray& linePosition, QTextCodec* encoding )
     {
         data_->addAll( block, length, linePosition, encoding );
@@ -205,7 +205,7 @@ private:
     // Get the position (in byte from the beginning of the file)
     // of the end of the passed line.
     OffsetInFile getEndOfLineOffset( LineNumber line ) const;
-    klogg::vector<OffsetInFile> getEndOfLineOffsets( LineNumber line, LinesCount count ) const;
+    plogg::vector<OffsetInFile> getEndOfLineOffsets( LineNumber line, LinesCount count ) const;
 
     // Get the guessed encoding for the content.
     QTextCodec* getEncodingGuess() const;
@@ -216,7 +216,7 @@ private:
 
     // Atomically add to all the existing
     // indexing data.
-    void addAll( const klogg::vector<char>& block, LineLength length,
+    void addAll( const plogg::vector<char>& block, LineLength length,
                  const FastLinePositionArray& linePosition, QTextCodec* encoding );
 
     // Completely clear the indexing data.
@@ -285,7 +285,7 @@ Q_SIGNALS:
     void fileCheckFinished( MonitoredFileStatus );
 
 protected:
-    using BlockBuffer = klogg::vector<char>;
+    using BlockBuffer = plogg::vector<char>;
     using BlockData = std::pair<OffsetInFile::UnderlyingType, BlockBuffer*>;
     using BlockPrefetcher = tbb::flow::limiter_node<BlockData>;
 

@@ -17,7 +17,7 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_DISPATCH_TO_H
+#ifndef PLOGG_DISPATCH_TO_H
 
 #include <QAbstractEventDispatcher>
 #include <QApplication>

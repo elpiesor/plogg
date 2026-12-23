@@ -97,9 +97,9 @@ public:
         return at( i.get() );
     }
 
-    klogg::vector<OffsetInFile> range( LineNumber firstLine, LinesCount count ) const
+    plogg::vector<OffsetInFile> range( LineNumber firstLine, LinesCount count ) const
     {
-        klogg::vector<OffsetInFile> result;
+        plogg::vector<OffsetInFile> result;
         result.reserve( count.get() );
         const int64_t beginIndex = static_cast<int64_t>( firstLine.get() );
         const int64_t endIndex = std::min( beginIndex + static_cast<int64_t>( count.get() ),
@@ -123,13 +123,13 @@ public:
         storage_.pop_back();
     }
 
-    operator const klogg::vector<OffsetInFile>&() const
+    operator const plogg::vector<OffsetInFile>&() const
     {
         return storage_;
     }
 
 private:
-    klogg::vector<OffsetInFile> storage_;
+    plogg::vector<OffsetInFile> storage_;
 };
 
 // This class is a list of end of lines position,
@@ -188,7 +188,7 @@ public:
         return pos;
     }
 
-    klogg::vector<OffsetInFile> range( LineNumber firstLine, LinesCount count ) const
+    plogg::vector<OffsetInFile> range( LineNumber firstLine, LinesCount count ) const
     {
         return array.range( firstLine, count );
     }

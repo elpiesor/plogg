@@ -194,7 +194,7 @@ void Highlighter::compile() const
     optimizedRegexp_->optimize();
 }
 
-bool Highlighter::matchLine( const QString& line, klogg::vector<HighlightedMatch>& matches ) const
+bool Highlighter::matchLine( const QString& line, plogg::vector<HighlightedMatch>& matches ) const
 {
     matches.clear();
 
@@ -257,7 +257,7 @@ bool HighlighterSet::isEmpty() const
 
 void HighlighterSet::compile() const
 {
-    klogg::vector<RegularExpressionPattern> patterns(
+    plogg::vector<RegularExpressionPattern> patterns(
         static_cast<size_t>( highlighterList_.size() ) );
     std::transform( highlighterList_.begin(), highlighterList_.end(), patterns.begin(),
                     []( const Highlighter& hl ) { return hl.expressionPattern(); } );
@@ -276,13 +276,13 @@ HighlighterMatchType HighlighterSet::matchLine( const QString& line,
         compile();
     }
 
-    klogg::vector<char> utf8Data( static_cast<size_t>( line.size() * 4 ) );
+    plogg::vector<char> utf8Data( static_cast<size_t>( line.size() * 4 ) );
     const auto resultSize
         = simdutf::convert_utf16_to_utf8( reinterpret_cast<const char16_t*>( line.utf16() ),
                                           static_cast<size_t>( line.size() ), utf8Data.data() );
 
     auto matcher = compiledExpression_->createMatcher();
-    klogg::vector<std::pair<RegularExpressionPattern, bool>> matchedPatterns
+    plogg::vector<std::pair<RegularExpressionPattern, bool>> matchedPatterns
         = matcher->match( std::string_view{ utf8Data.data(), resultSize } );
 
     auto matchType = HighlighterMatchType::NoMatch;
@@ -293,7 +293,7 @@ HighlighterMatchType HighlighterSet::matchLine( const QString& line,
             continue;
         }
 
-        klogg::vector<HighlightedMatch> thisMatches;
+        plogg::vector<HighlightedMatch> thisMatches;
         if ( !hl.matchLine( line, thisMatches ) ) {
             continue;
         }
@@ -443,7 +443,7 @@ void HighlighterSetCollection::updateCombinedSet()
 {
     combinedActiveSet_.highlighterList_.clear();
 
-    for ( const HighlighterSet& set : klogg::as_const( highlighters_ ) ) {
+    for ( const HighlighterSet& set : plogg::as_const( highlighters_ ) ) {
         if ( !activeSets_.contains( set.id() ) ) {
             continue;
         }

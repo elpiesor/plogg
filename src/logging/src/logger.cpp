@@ -34,11 +34,11 @@
 
 namespace logging {
 
-void kloggFileMessageHandler( QtMsgType type, const QMessageLogContext& context,
+void ploggFileMessageHandler( QtMsgType type, const QMessageLogContext& context,
                               const QString& msg );
-void kloggConsoleMessageHandler( QtMsgType type, const QMessageLogContext& context,
+void ploggConsoleMessageHandler( QtMsgType type, const QMessageLogContext& context,
                                  const QString& msg );
-void kloggNoopMessageHandler( QtMsgType, const QMessageLogContext&, const QString& ) {}
+void ploggNoopMessageHandler( QtMsgType, const QMessageLogContext&, const QString& ) {}
 
 class Logger {
   public:
@@ -103,7 +103,7 @@ class Logger {
 
         if ( isEnabled && !logFile_ ) {
             auto logFileName
-                = QString( "klogg_%1_%2.log" )
+                = QString( "plogg_%1_%2.log" )
                       .arg( QDateTime::currentDateTime().toString( "yyyy-MM-dd_HH-mm-ss" ) )
                       .arg( QCoreApplication::applicationPid() );
 
@@ -138,13 +138,13 @@ class Logger {
     void setMessageHandler()
     {
         if ( !isAnyEnabled() ) {
-            qInstallMessageHandler( logging::kloggNoopMessageHandler );
+            qInstallMessageHandler( logging::ploggNoopMessageHandler );
         }
         else if ( logFile_ ) {
-            qInstallMessageHandler( logging::kloggFileMessageHandler );
+            qInstallMessageHandler( logging::ploggFileMessageHandler );
         }
         else {
-            qInstallMessageHandler( logging::kloggConsoleMessageHandler );
+            qInstallMessageHandler( logging::ploggConsoleMessageHandler );
         }
     }
 
@@ -191,13 +191,13 @@ void enableFileLogging( bool isEnabled, LogLevel logLevel )
     Logger::instance().enableFileLogging( isEnabled, static_cast<uint8_t>( logLevel ) );
 }
 
-void kloggFileMessageHandler( QtMsgType type, const QMessageLogContext& context,
+void ploggFileMessageHandler( QtMsgType type, const QMessageLogContext& context,
                               const QString& msg )
 {
     Logger::instance().fileMessageHandler( type, context, msg );
 }
 
-void kloggConsoleMessageHandler( QtMsgType type, const QMessageLogContext& context,
+void ploggConsoleMessageHandler( QtMsgType type, const QMessageLogContext& context,
                                  const QString& msg )
 {
     Logger::instance().consoleMessageHandler( type, context, msg );

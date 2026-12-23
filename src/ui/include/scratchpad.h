@@ -29,9 +29,9 @@ class QPlainTextEdit;
 class QStatusBar;
 class QLineEdit;
 
-namespace klogg {
+namespace plogg {
 class DateTimeBox;
-} // namespace klogg
+} // namespace plogg
 
 class ScratchPad : public QWidget {
     Q_OBJECT
@@ -81,7 +81,7 @@ class ScratchPad : public QWidget {
     QLineEdit* fileTimeBox_;
     QLineEdit* decToHexBox_;
     QLineEdit* hexToDecBox_;
-    klogg::DateTimeBox* timeBox_;
+    plogg::DateTimeBox* timeBox_;
 };
 
 #endif // SCRATCHPAD_H

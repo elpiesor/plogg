@@ -112,19 +112,19 @@ class LogData : public AbstractLogData {
     struct RawLines {
         LineNumber startLine;
 
-        klogg::vector<char> buffer;
-        klogg::vector<qint64> endOfLines;
+        plogg::vector<char> buffer;
+        plogg::vector<qint64> endOfLines;
 
         TextDecoder textDecoder;
 
         QRegularExpression prefilterPattern;
 
       public:
-        klogg::vector<QString> decodeLines() const;
-        klogg::vector<std::string_view> buildUtf8View() const;
+        plogg::vector<QString> decodeLines() const;
+        plogg::vector<std::string_view> buildUtf8View() const;
 
       private:
-        mutable klogg::vector<char> utf8Data_;
+        mutable plogg::vector<char> utf8Data_;
     };
 
     RawLines getLinesRaw( LineNumber first, LinesCount number ) const;
@@ -151,8 +151,8 @@ class LogData : public AbstractLogData {
     // Implementation of virtual functions
     QString doGetLineString( LineNumber line ) const override;
     QString doGetExpandedLineString( LineNumber line ) const override;
-    klogg::vector<QString> doGetLines( LineNumber first, LinesCount number ) const override;
-    klogg::vector<QString> doGetExpandedLines( LineNumber first, LinesCount number ) const override;
+    plogg::vector<QString> doGetLines( LineNumber first, LinesCount number ) const override;
+    plogg::vector<QString> doGetExpandedLines( LineNumber first, LinesCount number ) const override;
     LineNumber doGetLineNumber( LineNumber index ) const override;
     LinesCount doGetNbLine() const override;
     LineLength doGetMaxLength() const override;
@@ -164,7 +164,7 @@ class LogData : public AbstractLogData {
 
     void reOpenFile() const;
 
-    klogg::vector<QString> getLinesFromFile( LineNumber first, LinesCount number,
+    plogg::vector<QString> getLinesFromFile( LineNumber first, LinesCount number,
                                            QString ( *processLine )( QString&& ) ) const;
 
   private:

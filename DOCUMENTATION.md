@@ -331,7 +331,7 @@ anything.
 
 - Start *plogg* with `--no-plugins`. This affects that run only.
 - Clear **Enable plugins** in **Settings → General**. It applies after a restart.
-- Set `plugins.enabled=false` in the `[General]` section of `klogg.conf`. Edit
+- Set `plugins.enabled=false` in the `[General]` section of `plogg.conf`. Edit
   the file while *plogg* is not running.
 
 With plugins off, *plogg* does not read the plugin folder and does not start
@@ -396,9 +396,9 @@ Mint 22 (X11) with Qt 5.15.2 and Python 3.12. The automated tests ran with
 | What | Where |
 | --- | --- |
 | Bundled plugins | Inside the plogg program, no files to install. |
-| Your plugins | `<config>/klogg/plugins/`, where `<config>` is Qt's generic configuration folder: `~/.config` or `$XDG_CONFIG_HOME`. |
+| Your plugins | `<config>/plogg/plugins/`, where `<config>` is Qt's generic configuration folder: `~/.config` or `$XDG_CONFIG_HOME`. |
 | Plugin output | Temporary files in the system temporary folder (`/tmp`). They are removed automatically. |
-| Downloaded and placeholder documents | A `klogg_temp_*` folder in the system temporary folder, removed when plogg exits. |
+| Downloaded and placeholder documents | A `plogg_temp_*` folder in the system temporary folder, removed when plogg exits. |
 
 The portable build keeps its settings next to the program, but it reads your
 plugins from the same plugin folder as the normal build.
@@ -419,7 +419,7 @@ refer to the output, which may contain entirely new text. Use Stop to
 cancel a running filter.
 
 To add a plugin, save a trusted `.py` file in the plugin folder, which is
-`~/.config/klogg/plugins/` on Linux (or `$XDG_CONFIG_HOME/klogg/plugins/`).
+`~/.config/plogg/plugins/` on Linux (or `$XDG_CONFIG_HOME/plogg/plugins/`).
 Create the folder if needed. Scripts run with your user permissions. Other
 systems use a different folder; see the requirements below.
 
@@ -811,7 +811,7 @@ once per week. plogg has no releases yet, so nothing is reported until the first
 
 **Enable plugins** turns the whole plugin system on or off. It is read when
 *plogg* starts, so a change applies after a restart. The setting is stored as
-`plugins.enabled` in the `[General]` section of `klogg.conf`. See
+`plugins.enabled` in the `[General]` section of `plogg.conf`. See
 [Turning plugins off](#Turning-plugins-off).
 
 ### View
@@ -964,7 +964,7 @@ Holding `Shift` while scrolling will scroll faster.
 ## Command line options
 
 In this fork the program is called `plogg` (`plogg_portable` is the portable build and `plogg_grep` the
-console search tool). Its settings are still kept under the name klogg.
+console search tool).
 
 |Switch             |Actions                                                   |
 |-------------------|----------------------------------------------------------|

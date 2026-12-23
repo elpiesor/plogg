@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_STYLES
-#define KLOGG_STYLES
+#ifndef PLOGG_STYLES
+#define PLOGG_STYLES
 
 #include <QStringList>
 #include <QLatin1String>

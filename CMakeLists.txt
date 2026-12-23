@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.12)
 
 project(
-  klogg
+  plogg
   VERSION 24.11.0
   DESCRIPTION "plogg log viewer"
   LANGUAGES C CXX ASM
@@ -12,35 +12,35 @@ set(PROJECT_HOMEPAGE_URL "https://github.com/elpiesor/plogg")
 string(TIMESTAMP PRODUCT_CURRENT_YEAR "%Y")
 set(COMPANY "elpiesor")
 set(COPYRIGHT "Copyright (c) ${PRODUCT_CURRENT_YEAR} Nicolas Bonnefon, Anton Filimonov and other contributors.")
-set(IDENTIFIER "com.github.variar.klogg")
+set(IDENTIFIER "com.github.elpiesor.plogg")
 set(PROJECT_DESCRIPTION "plogg log viewer")
 
-option(KLOGG_BUILD_TESTS "Build tests" ON)
-option(KLOGG_USE_LTO "Use link time optimization" ON)
-option(KLOGG_GENERIC_CPU "Build for generic CPU" OFF)
-option(KLOGG_OSX_DEPLOYMENT_TARGET "Override target MacOS version" "")
+option(PLOGG_BUILD_TESTS "Build tests" ON)
+option(PLOGG_USE_LTO "Use link time optimization" ON)
+option(PLOGG_GENERIC_CPU "Build for generic CPU" OFF)
+option(PLOGG_OSX_DEPLOYMENT_TARGET "Override target MacOS version" "")
 
 if(CMAKE_SIZEOF_VOID_P EQUAL 4)
-  set(KLOGG_ARCH 32)
+  set(PLOGG_ARCH 32)
 else()
-  set(KLOGG_ARCH 64)
+  set(PLOGG_ARCH 64)
 endif()
 
 if(WIN32)
-  if(KLOGG_ARCH EQUAL 64)
-    option(KLOGG_USE_HYPERSCAN "Use Hyperscan" ON)
-    option(KLOGG_USE_VECTORSCAN "Use Vectorscan" OFF)
+  if(PLOGG_ARCH EQUAL 64)
+    option(PLOGG_USE_HYPERSCAN "Use Hyperscan" ON)
+    option(PLOGG_USE_VECTORSCAN "Use Vectorscan" OFF)
   else()
-    option(KLOGG_USE_HYPERSCAN "Use Hyperscan" OFF)
-    option(KLOGG_USE_VECTORSCAN "Use Vectorscan" OFF)
+    option(PLOGG_USE_HYPERSCAN "Use Hyperscan" OFF)
+    option(PLOGG_USE_VECTORSCAN "Use Vectorscan" OFF)
   endif()
 else()
-    option(KLOGG_USE_HYPERSCAN "Use Hyperscan" OFF)
-    option(KLOGG_USE_VECTORSCAN "Use Vectorscan" ON)
+    option(PLOGG_USE_HYPERSCAN "Use Hyperscan" OFF)
+    option(PLOGG_USE_VECTORSCAN "Use Vectorscan" ON)
 endif()
 
 set(BUILD_VERSION
-    $ENV{KLOGG_VERSION}
+    $ENV{PLOGG_VERSION}
     CACHE STRING "build version"
 )
 set(BUILD_NUMBER
@@ -129,7 +129,7 @@ else()
     ucm_add_flags(C CXX "-march=native -mtune=generic")
   else()
     ucm_add_flags(C CXX "-mmmx -msse -msse2 -msse3 -mssse3 -msse4.1 -msse4.2 -mpopcnt")
-    if(KLOGG_GENERIC_CPU)
+    if(PLOGG_GENERIC_CPU)
       ucm_add_flags(C CXX "-march=x86-64 -mtune=generic")
     else()
       ucm_add_flags(C CXX "-march=native -mtune=generic")
@@ -200,14 +200,14 @@ find_package(
   REQUIRED
 )
 
-set(KLOGG_QT_VERSION ${Qt${QT_VERSION_MAJOR}Core_VERSION})
+set(PLOGG_QT_VERSION ${Qt${QT_VERSION_MAJOR}Core_VERSION})
 
-message("Qt version ${KLOGG_QT_VERSION}")
-message("LTO ${KLOGG_USE_LTO}")
+message("Qt version ${PLOGG_QT_VERSION}")
+message("LTO ${PLOGG_USE_LTO}")
 
 if(APPLE)
-  if(${KLOGG_OSX_DEPLOYMENT_TARGET})
-    set(CMAKE_OSX_DEPLOYMENT_TARGET ${KLOGG_OSX_DEPLOYMENT_TARGET})
+  if(${PLOGG_OSX_DEPLOYMENT_TARGET})
+    set(CMAKE_OSX_DEPLOYMENT_TARGET ${PLOGG_OSX_DEPLOYMENT_TARGET})
     message("OSX target ${CMAKE_OSX_DEPLOYMENT_TARGET}")
   endif()
 endif()
@@ -220,12 +220,11 @@ add_custom_target(ci_build)
 
 add_subdirectory(3rdparty)
 add_subdirectory(src)
-add_subdirectory(website)
 
 enable_testing()
-add_test(NAME klogg_smoke COMMAND klogg -platform offscreen -v)
+add_test(NAME plogg_smoke COMMAND plogg -platform offscreen -v)
 
-if(${KLOGG_BUILD_TESTS})
+if(${PLOGG_BUILD_TESTS})
   add_subdirectory(tests)
 endif()
 
@@ -251,7 +250,7 @@ if(UNIX)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(CPACK_STRIP_FILES "bin/plogg")
   else()
-    set(CPACK_STRIP_FILES "bin/klogg")
+    set(CPACK_STRIP_FILES "bin/plogg")
   endif()
 
   if(APPLE)
@@ -263,22 +262,22 @@ if(UNIX)
     set(CPACK_DMG_DS_STORE_SETUP_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/packaging/osx/dmg_setup.scpt")
 
   else()
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/16x16/klogg.png
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/16x16/plogg.png
             DESTINATION share/icons/hicolor/16x16/apps
             RENAME plogg.png
     )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/32x32/klogg.png
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/32x32/plogg.png
             DESTINATION share/icons/hicolor/32x32/apps
             RENAME plogg.png
     )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/48x48/klogg.png
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/48x48/plogg.png
             DESTINATION share/icons/hicolor/48x48/apps
             RENAME plogg.png
     )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/scalable/klogg.svg
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/scalable/plogg.svg
             DESTINATION share/icons/hicolor/scalable/apps
             RENAME plogg.svg
     )
@@ -292,7 +291,7 @@ if(UNIX)
       DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/plogg
     )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/klogg.desktop DESTINATION share/applications RENAME plogg.desktop)
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/plogg.desktop DESTINATION share/applications RENAME plogg.desktop)
 
     set(CPACK_GENERATOR DEB)
 
@@ -308,7 +307,7 @@ if(UNIX)
     set(CPACK_RPM_PACKAGE_ARCHITECTURE "x86_64")
     set(CPACK_RPM_PACKAGE_LICENSE "GPLv3")
     set(CPACK_RPM_PACKAGE_AUTOREQ YES)
-    #set(CPACK_RPM_PACKAGE_REQUIRES "qt5-qtbase >= ${KLOGG_QT_VERSION}")
+    #set(CPACK_RPM_PACKAGE_REQUIRES "qt5-qtbase >= ${PLOGG_QT_VERSION}")
     set(CPACK_RPM_PACKAGE_URL "https://github.com/elpiesor/plogg")
     set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
         /usr/share/applications
@@ -329,16 +328,16 @@ endif()
 add_custom_target(
   installation
   SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/klogg.nsi
-          ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/klogg.desktop
+          ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/plogg.desktop
           ${CMAKE_CURRENT_SOURCE_DIR}/cmake/MacOSXBundleInfo.plist.in
 )
 
 add_custom_target(
-  klogg_docs
+  plogg_docs
   SOURCES ${README_FILE}
           ${COPYING_FILE}
           ${NOTICE_FILE}
           ${DOCUMENTATION_FILE}
 )
 
-add_custom_target(klogg_stuff SOURCES .clang-format .clang-tidy .cmake-format)
+add_custom_target(plogg_stuff SOURCES .clang-format .clang-tidy .cmake-format)

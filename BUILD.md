@@ -55,15 +55,15 @@ If a library can't be found, the one provided by CPM will be downloaded and buil
 
 ### Configuration options
 
-Options are passed to cmake as `-D<name>=<value>`. The options keep their klogg names.
+Options are passed to cmake as `-D<name>=<value>`.
 
 | Option | Default | Meaning |
 | ------ | ------- | ------- |
-| `KLOGG_USE_VECTORSCAN` | `ON` | Use the Vectorscan regular expressions library. Needs SSSE3, Boost headers and Ragel. Pass `OFF` to build with the Qt regular expressions backend only |
-| `KLOGG_USE_HYPERSCAN` | `OFF` | Use Hyperscan instead of Vectorscan |
-| `KLOGG_BUILD_TESTS` | `ON` | Build the tests |
-| `KLOGG_USE_LTO` | `ON` | Use link time optimization |
-| `KLOGG_GENERIC_CPU` | `OFF` | Build for a generic CPU instead of the one of the build machine |
+| `PLOGG_USE_VECTORSCAN` | `ON` | Use the Vectorscan regular expressions library. Needs SSSE3, Boost headers and Ragel. Pass `OFF` to build with the Qt regular expressions backend only |
+| `PLOGG_USE_HYPERSCAN` | `OFF` | Use Hyperscan instead of Vectorscan |
+| `PLOGG_BUILD_TESTS` | `ON` | Build the tests |
+| `PLOGG_USE_LTO` | `ON` | Use link time optimization |
+| `PLOGG_GENERIC_CPU` | `OFF` | Build for a generic CPU instead of the one of the build machine |
 
 ### Building on Linux
 
@@ -94,11 +94,9 @@ Binaries are placed into `build_root/output`:
 | `plogg` | The program |
 | `plogg_portable` | The portable build, which keeps its settings next to the binary |
 | `plogg_grep` | The console search tool |
-| `klogg_tests`, `klogg_itests` | The tests |
+| `plogg_tests`, `plogg_itests` | The tests |
 
-The cmake targets keep their klogg names, so to build only the program use `cmake --build . --target klogg`.
-
-Settings and plugins are still kept under the name klogg (`~/.config/klogg`).
+To build only the program use `cmake --build . --target plogg`.
 
 ## Building a package
 
@@ -110,13 +108,13 @@ sudo apt-get install file
 cd <path_to_plogg_repository_clone>
 mkdir build_root
 cd build_root
-cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKLOGG_GENERIC_CPU=ON ..
+cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPLOGG_GENERIC_CPU=ON ..
 cmake --build . --parallel $(nproc)
 cpack
 ```
 
-The package is placed into `build_root/packages`. It installs the program as `plogg`, and the menu entry, icons and
-documentation under the name plogg, so it can be installed next to klogg.
+The package is placed into `build_root/packages`. It installs the program as `plogg`, with the menu entry, icons and
+documentation.
 
 ## Continuous integration
 
@@ -132,7 +130,7 @@ The workflow has two options:
 
 ## Running tests
 
-Tests are built by default. To turn them off pass `-DKLOGG_BUILD_TESTS=OFF` to cmake.
+Tests are built by default. To turn them off pass `-DPLOGG_BUILD_TESTS=OFF` to cmake.
 Tests use catch2 (bundled with the sources) and require Qt5Test module. Tests can be run using ctest tool provided by CMake:
 
 ```
@@ -144,5 +142,5 @@ ctest --build-config RelWithDebInfo --verbose
 The test of the user interface can also be started directly, without a display:
 
 ```
-build_root/output/klogg_itests -platform offscreen
+build_root/output/plogg_itests -platform offscreen
 ```

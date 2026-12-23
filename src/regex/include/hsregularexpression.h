@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_HS_REGULAR_EXPRESSION
-#define KLOGG_HS_REGULAR_EXPRESSION
+#ifndef PLOGG_HS_REGULAR_EXPRESSION
+#define PLOGG_HS_REGULAR_EXPRESSION
 
 #include <algorithm>
 #include <cstddef>
@@ -33,7 +33,7 @@
 
 #include "containers.h"
 
-#ifdef KLOGG_HAS_HS
+#ifdef PLOGG_HAS_HS
 #include <hs.h>
 
 #include "resourcewrapper.h"
@@ -46,7 +46,7 @@ using MatchedPatterns = std::string;
 class DefaultRegularExpressionMatcher {
   public:
     explicit DefaultRegularExpressionMatcher(
-        const klogg::vector<RegularExpressionPattern>& patterns )
+        const plogg::vector<RegularExpressionPattern>& patterns )
     {
         std::transform(
             patterns.cbegin(), patterns.cend(), std::back_inserter( regexp_ ),
@@ -60,7 +60,7 @@ class DefaultRegularExpressionMatcher {
                         [ utf8Data ]( const auto& regexp ) {
                             return regexp
                                 .match(
-                                    QString::fromUtf8( utf8Data.data(), klogg::isize( utf8Data ) ) )
+                                    QString::fromUtf8( utf8Data.data(), plogg::isize( utf8Data ) ) )
                                 .hasMatch();
                             ;
                         } );
@@ -69,10 +69,10 @@ class DefaultRegularExpressionMatcher {
     }
 
   private:
-    klogg::vector<QRegularExpression> regexp_;
+    plogg::vector<QRegularExpression> regexp_;
 };
 
-#ifdef KLOGG_HAS_HS
+#ifdef PLOGG_HAS_HS
 
 using HsScratch = UniqueResource<hs_scratch_t, hs_free_scratch>;
 using HsDatabase = SharedResource<hs_database_t>;
@@ -130,12 +130,12 @@ class HsNoopMatcher {
 
 class HsPrefilterMatcher {
   public:
-    HsPrefilterMatcher(const klogg::vector<RegularExpressionPattern>& patterns, HsMultiMatcher&& hsMatcher);
+    HsPrefilterMatcher(const plogg::vector<RegularExpressionPattern>& patterns, HsMultiMatcher&& hsMatcher);
 
     MatchedPatterns match( const std::string_view& utf8Data ) const;
   
   private:
-    klogg::vector<RegularExpressionPattern> patterns_;
+    plogg::vector<RegularExpressionPattern> patterns_;
     HsMultiMatcher hsMatcher_;
 };
 
@@ -147,7 +147,7 @@ class HsRegularExpression {
   public:
     HsRegularExpression() = default;
     explicit HsRegularExpression( const RegularExpressionPattern& includePattern );
-    explicit HsRegularExpression( const klogg::vector<RegularExpressionPattern>& patterns );
+    explicit HsRegularExpression( const plogg::vector<RegularExpressionPattern>& patterns );
 
     HsRegularExpression( const HsRegularExpression& ) = delete;
     HsRegularExpression& operator=( const HsRegularExpression& ) = delete;
@@ -167,7 +167,7 @@ class HsRegularExpression {
     HsDatabase database_;
     HsScratch scratch_;
 
-    klogg::vector<RegularExpressionPattern> patterns_;
+    plogg::vector<RegularExpressionPattern> patterns_;
 
     bool isValid_ = true;
     QString errorMessage_;
@@ -183,11 +183,11 @@ class HsRegularExpression {
     HsRegularExpression() = default;
 
     explicit HsRegularExpression( const RegularExpressionPattern& includePattern )
-        : HsRegularExpression( klogg::vector<RegularExpressionPattern>{ includePattern } )
+        : HsRegularExpression( plogg::vector<RegularExpressionPattern>{ includePattern } )
     {
     }
 
-    explicit HsRegularExpression( const klogg::vector<RegularExpressionPattern>& patterns )
+    explicit HsRegularExpression( const plogg::vector<RegularExpressionPattern>& patterns )
         : patterns_( patterns )
     {
         for ( const auto& pattern : patterns_ ) {
@@ -219,7 +219,7 @@ class HsRegularExpression {
     bool isValid_ = true;
     QString errorString_;
 
-    klogg::vector<RegularExpressionPattern> patterns_;
+    plogg::vector<RegularExpressionPattern> patterns_;
 };
 
 #endif

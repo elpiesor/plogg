@@ -132,7 +132,7 @@ OffsetInFile CompressedLinePositionStorage::at( LineNumber index ) const
     return block.firstLineOffset + OffsetInFile( unpackedBlock[ indexInBlock ] );
 }
 
-void CompressedLinePositionStorage::append_list( const klogg::vector<OffsetInFile>& positions )
+void CompressedLinePositionStorage::append_list( const plogg::vector<OffsetInFile>& positions )
 {
     // This is not very clever, but caching should make it
     // reasonably fast.
@@ -184,7 +184,7 @@ size_t CompressedLinePositionStorage::allocatedSize() const
     return packedLinesStorage_.size() + blocks_.size() * sizeof( BlockMetadata );
 }
 
-klogg::vector<OffsetInFile> CompressedLinePositionStorage::range( LineNumber firstLine,
+plogg::vector<OffsetInFile> CompressedLinePositionStorage::range( LineNumber firstLine,
                                                                   LinesCount count ) const
 {
     const size_t firstBlockIndex = firstLine.get() / SimdIndexBlockSize;
@@ -194,7 +194,7 @@ klogg::vector<OffsetInFile> CompressedLinePositionStorage::range( LineNumber fir
     const size_t lastBlockIndex = lastLine.get() / SimdIndexBlockSize;
     const size_t indexInLastBlock = lastLine.get() % SimdIndexBlockSize;
 
-    klogg::vector<OffsetInFile> result;
+    plogg::vector<OffsetInFile> result;
     result.reserve( count.get() );
 
     if ( firstBlockIndex == blocks_.size() ) {

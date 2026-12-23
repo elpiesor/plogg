@@ -42,7 +42,7 @@
 #include "crc32.h"
 #include "clipboard.h"
 
-namespace klogg {
+namespace plogg {
 
 class DateTimeBox : public QFormLayout {
   public:
@@ -59,7 +59,7 @@ class DateTimeBox : public QFormLayout {
     QLineEdit* timeLine_;
     QComboBox* tzComboBox_;
 };
-} // namespace klogg
+} // namespace plogg
 
 namespace {
 
@@ -149,7 +149,7 @@ ScratchPad::ScratchPad( QWidget* parent )
     addBoxToLayout( "File time", &fileTimeBox_, &ScratchPad::fileTime );
     addBoxToLayout( "Dec->Hex", &decToHexBox_, &ScratchPad::decToHex );
     addBoxToLayout( "Hex->Dec", &hexToDecBox_, &ScratchPad::hexToDec );
-    timeBox_ = new klogg::DateTimeBox();
+    timeBox_ = new plogg::DateTimeBox();
     transLayout->addRow( timeBox_ );
     connect( this, &ScratchPad::updateTransformation, [ this ]() {
         transformText( [ this ]( QString text ) { return timeBox_->displayTime( text ); } );
@@ -355,7 +355,7 @@ void ScratchPad::formatXml()
     } );
 }
 
-klogg::DateTimeBox::DateTimeBox()
+plogg::DateTimeBox::DateTimeBox()
     : QFormLayout()
     , timestamp_()
     , timeLine_( new QLineEdit() )
@@ -374,7 +374,7 @@ klogg::DateTimeBox::DateTimeBox()
     } );
 }
 
-QString klogg::DateTimeBox::displayTime( const QString& text )
+QString plogg::DateTimeBox::displayTime( const QString& text )
 {
     bool isOk = false;
     const auto unixTime = text.toUtf8().toLongLong( &isOk );
@@ -387,7 +387,7 @@ QString klogg::DateTimeBox::displayTime( const QString& text )
     return displayTime();
 }
 
-QString klogg::DateTimeBox::displayTime()
+QString plogg::DateTimeBox::displayTime()
 {
     if ( !timestamp_ ) {
         return QString{};

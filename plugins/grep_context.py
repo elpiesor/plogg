@@ -12,7 +12,7 @@ PLUGIN_NAME = "grep -C2"
 
 try:
     # Replace Python so that stopping the filter also stops grep.
-    # klogg hides the line number and uses it to navigate to matches and context.
+    # plogg hides the line number and uses it to navigate to matches and context.
     os.execvp("grep", ["grep", "-n", "-C2", "--", sys.argv[1]])
 except OSError as error:
     print(error, file=sys.stderr)

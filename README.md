@@ -6,7 +6,7 @@
 [![Codacy Badge](https://api.codacy.com/project/badge/Grade/f6db6ef0be3a4a5abff94111a5291c45)](https://www.codacy.com/manual/variar/klogg?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=variar/klogg&amp;utm_campaign=Badge_Grade)
 
 > **plogg is a fork of [klogg](https://github.com/variar/klogg) with a Python plugin system.**
-> The executable is `plogg`. Settings and plugins still live in `~/.config/klogg`, and the build targets keep their klogg names.
+> The executable is `plogg`. Settings and plugins live in `~/.config/plogg`.
 > It has been built and tested on Linux only. See [Python plugins](#python-plugins).
 
 ## Overview
@@ -121,7 +121,7 @@ If the file is already open, plogg only switches to its tab.
 
 ### Writing a plugin
 
-Save a script in `~/.config/klogg/plugins/` and it appears in the **Plugins** menu. The script describes
+Save a script in `~/.config/plogg/plugins/` and it appears in the **Plugins** menu. The script describes
 itself with plain declarations at the top. This one lists the lines that contain a text, linked to the original log:
 
 ```python
@@ -145,7 +145,7 @@ they can ask it to open a file at a line, select a line or run a search. See the
 If a plugin ever gets in the way, for example it makes the program misbehave when it starts:
 
 * run `plogg --no-plugins` to turn the whole plugin system off for that run,
-* or clear **Enable plugins** in **Settings → General** (`plugins.enabled=false` in `klogg.conf`),
+* or clear **Enable plugins** in **Settings → General** (`plugins.enabled=false` in `plogg.conf`),
 * or put the word `DISABLED` at the very start of one plugin file to ignore just that plugin.
 
 See [Turning plugins off](DOCUMENTATION.md#turning-plugins-off) for the details.
@@ -164,8 +164,7 @@ See [Requirements and platform support](DOCUMENTATION.md#requirements-and-platfo
 Please review
 [BUILD.md](BUILD.md)
 for how to setup plogg on your local machine for development and testing purposes.
-The build targets keep their klogg names (`ninja klogg`), but the programs they produce are called
-`plogg`, `plogg_portable` and `plogg_grep`.
+The programs are called `plogg`, `plogg_portable` and `plogg_grep`.
 Running the plugins needs Python 3.7 or later, see [Python plugins](#python-plugins).
 
 ## How to Get Help

@@ -28,10 +28,10 @@
 #include <QtCore/QVariant>
 
 #include "log.h"
-#include "klogg_version.h"
+#include "plogg_version.h"
 
 /*
- * Class receiving messages from another instance of klogg.
+ * Class receiving messages from another instance of plogg.
  * Messages are forwarded to the application by signals.
  */
 class MessageReceiver final : public QObject {
@@ -53,7 +53,7 @@ class MessageReceiver final : public QObject {
 
         LOG_INFO << "Message " << QJsonDocument::fromVariant(data).toJson();
 
-        if ( data[ "version" ].toString() != kloggVersion() ) {
+        if ( data[ "version" ].toString() != ploggVersion() ) {
             return;
         }
 

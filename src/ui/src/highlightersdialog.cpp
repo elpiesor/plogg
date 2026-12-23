@@ -215,7 +215,7 @@ void HighlightersDialog::importHighlighters()
         QSettings settings{ file, QSettings::IniFormat };
         HighlighterSetCollection collection;
         collection.retrieveFromStorage( settings );
-        for ( const auto& set : klogg::as_const( collection.highlighters_ ) ) {
+        for ( const auto& set : plogg::as_const( collection.highlighters_ ) ) {
             if ( highlighterSetCollection_.hasSet( set.id() )
                  || highlighterSetCollection_.hasSetByName( set.name() ) ) {
 
@@ -389,7 +389,7 @@ void HighlightersDialog::populateHighlighterList()
 {
     highlighterListWidget->clear();
     for ( const HighlighterSet& highlighterSet :
-          klogg::as_const( highlighterSetCollection_.highlighters_ ) ) {
+          plogg::as_const( highlighterSetCollection_.highlighters_ ) ) {
         auto* new_item = new QListWidgetItem( highlighterSet.name() );
         // new_item->setFlags( Qt::ItemIsSelectable | Qt::ItemIsEditable | Qt::ItemIsEnabled );
         highlighterListWidget->addItem( new_item );

@@ -49,17 +49,12 @@ compile_commands.json
 /.vs
 /.vscode
 /.cache
-website/public
 
 # CLION
 .idea/
 cmake-build-debug/
 cmake-build-release/
 cmake-build-relwithdebinfo/
-
-#website
-website/hugo
-website/resources/
 
 # Python
 __pycache__/

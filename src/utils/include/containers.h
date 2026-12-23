@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_CONTAINERS_H
-#define KLOGG_CONTAINERS_H
+#ifndef PLOGG_CONTAINERS_H
+#define PLOGG_CONTAINERS_H
 
 #include <mimalloc.h>
 #include <vector>
@@ -26,7 +26,7 @@
 #include <type_safe/narrow_cast.hpp>
 #include <type_traits>
 
-namespace klogg {
+namespace plogg {
 template <typename T>
 using vector = std::vector<T, mi_stl_allocator<T>>;
 
@@ -51,6 +51,6 @@ constexpr std::add_const_t<C>& as_const(C& c) noexcept
     return c;
 }
 
-} // namespace klogg
+} // namespace plogg
 
 #endif

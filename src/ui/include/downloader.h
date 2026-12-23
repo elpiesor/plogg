@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_DOWNLOADER_H
-#define KLOGG_DOWNLOADER_H
+#ifndef PLOGG_DOWNLOADER_H
+#define PLOGG_DOWNLOADER_H
 
 #include <QFile>
 #include <QNetworkAccessManager>
@@ -49,4 +49,4 @@ class Downloader : public QObject {
     QFile* output_;
 };
 
-#endif // KLOGG_DOWNLOADER_H
+#endif // PLOGG_DOWNLOADER_H

@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_FAVORITEFILES_H
-#define KLOGG_FAVORITEFILES_H
+#ifndef PLOGG_FAVORITEFILES_H
+#define PLOGG_FAVORITEFILES_H
 
 #include <QString>
 #include <vector>
@@ -49,4 +49,4 @@ class FavoriteFiles final : public Persistable<FavoriteFiles, session_settings>
     std::vector<DisplayFilePath> files_;
 };
 
-#endif // KLOGG_FAVORITEFILES_H
+#endif // PLOGG_FAVORITEFILES_H

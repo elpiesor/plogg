@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_TABBEDSCRATCHPAD_H
-#define KLOGG_TABBEDSCRATCHPAD_H
+#ifndef PLOGG_TABBEDSCRATCHPAD_H
+#define PLOGG_TABBEDSCRATCHPAD_H
 
 #include <QKeyEvent>
 #include <QTabWidget>
@@ -48,4 +48,4 @@ class TabbedScratchPad : public QWidget {
     int tabCounter_{};
 };
 
-#endif // KLOGG_TABBEDSCRATCHPAD_H
+#endif // PLOGG_TABBEDSCRATCHPAD_H

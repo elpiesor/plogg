@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_CLI_H
-#define KLOGG_CLI_H
+#ifndef PLOGG_CLI_H
+#define PLOGG_CLI_H
 
 #include <cstdint>
 #include <iostream>
@@ -29,7 +29,7 @@
 #include <QFileInfo>
 #include <QString>
 
-#include "klogg_version.h"
+#include "plogg_version.h"
 #include "log.h"
 
 struct CliParameters {
@@ -167,9 +167,9 @@ struct CliParameters {
 
     static void print_version()
     {
-        std::cout << "plogg " << kloggVersion().data() << "\n";
-        std::cout << "Built " << kloggBuildDate().data() << " from " << kloggCommit().data() << "("
-                  << kloggGitVersion().data() << ")\n";
+        std::cout << "plogg " << ploggVersion().data() << "\n";
+        std::cout << "Built " << ploggBuildDate().data() << " from " << ploggCommit().data() << "("
+                  << ploggGitVersion().data() << ")\n";
 
         std::cout
             << "Copyright (C) 2020 Nicolas Bonnefon, Anton Filimonov and other contributors\n";

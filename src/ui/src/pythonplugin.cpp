@@ -12,7 +12,7 @@
 QString PluginInfo::directory()
 {
     const auto config = QStandardPaths::writableLocation( QStandardPaths::GenericConfigLocation );
-    return QDir( config ).filePath( "klogg/plugins" );
+    return QDir( config ).filePath( "plogg/plugins" );
 }
 
 PluginInfo PluginInfo::read( const QString& script )

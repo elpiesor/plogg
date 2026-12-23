@@ -37,8 +37,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_ATOMICFLAG_H
-#define KLOGG_ATOMICFLAG_H
+#ifndef PLOGG_ATOMICFLAG_H
+#define PLOGG_ATOMICFLAG_H
 
 #include <QAtomicInt>
 

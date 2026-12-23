@@ -18,8 +18,8 @@
  *
  */
 
-#ifndef KLOGG_OVERLOAD_VISITOR_H
-#define KLOGG_OVERLOAD_VISITOR_H
+#ifndef PLOGG_OVERLOAD_VISITOR_H
+#define PLOGG_OVERLOAD_VISITOR_H
 
 namespace {
 template <class... Fs>

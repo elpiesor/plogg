@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_SHORTCUTS_H
-#define KLOGG_SHORTCUTS_H
+#ifndef PLOGG_SHORTCUTS_H
+#define PLOGG_SHORTCUTS_H
 
 #include <map>
 #include <string>

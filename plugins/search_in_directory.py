@@ -1,7 +1,7 @@
 """Search the files of a folder and its subfolders, like `grep -rin`.
 
 The query bar holds the phrase and a second input, declared with PLUGIN_FIELD,
-holds the folder. The plugin does the searching itself and talks to klogg in JSON lines:
+holds the folder. The plugin does the searching itself and talks to plogg in JSON lines:
   * "filter" writes `path:line:text` rows to the output file and answers {"ok": true}.
     The command carries "pattern" (the phrase), "field" (the folder, possibly empty),
     and "matchCase" and "regex" for the Match case and Use regex buttons.

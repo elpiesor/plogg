@@ -505,28 +505,28 @@ QString LogFilteredData::doGetExpandedLineString( LineNumber index ) const
 }
 
 // Implementation of the virtual function.
-klogg::vector<QString> LogFilteredData::doGetLines( LineNumber first_line, LinesCount number ) const
+plogg::vector<QString> LogFilteredData::doGetLines( LineNumber first_line, LinesCount number ) const
 {
     return doGetLines( first_line, number,
                        [ this ]( const auto& line ) { return doGetLineString( line ); } );
 }
 
 // Implementation of the virtual function.
-klogg::vector<QString> LogFilteredData::doGetExpandedLines( LineNumber first_line,
+plogg::vector<QString> LogFilteredData::doGetExpandedLines( LineNumber first_line,
                                                           LinesCount number ) const
 {
     return doGetLines( first_line, number,
                        [ this ]( const auto& line ) { return doGetExpandedLineString( line ); } );
 }
 
-klogg::vector<QString>
+plogg::vector<QString>
 LogFilteredData::doGetLines( LineNumber first_line, LinesCount number,
                              const std::function<QString( LineNumber )>& lineGetter ) const
 {
-    klogg::vector<LineNumber::UnderlyingType> lineNumbers( number.get() );
+    plogg::vector<LineNumber::UnderlyingType> lineNumbers( number.get() );
     std::iota( lineNumbers.begin(), lineNumbers.end(), first_line.get() );
 
-    klogg::vector<QString> lines( number.get() );
+    plogg::vector<QString> lines( number.get() );
     std::transform(
         lineNumbers.cbegin(), lineNumbers.cend(), lines.begin(),
         [ &lineGetter ]( const auto& line ) { return lineGetter( LineNumber( line ) ); } );

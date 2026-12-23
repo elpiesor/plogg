@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_RUNNABLE_LAMBDA_H
-#define KLOGG_RUNNABLE_LAMBDA_H
+#ifndef PLOGG_RUNNABLE_LAMBDA_H
+#define PLOGG_RUNNABLE_LAMBDA_H
 
 #include <QRunnable>
 

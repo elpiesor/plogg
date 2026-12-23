@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_SYNCHRONIZATION_H
-#define KLOGG_SYNCHRONIZATION_H
+#ifndef PLOGG_SYNCHRONIZATION_H
+#define PLOGG_SYNCHRONIZATION_H
 
 #include <mutex>
 #include <shared_mutex>

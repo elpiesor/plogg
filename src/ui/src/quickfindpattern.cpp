@@ -136,7 +136,7 @@ void QuickFindPattern::changeSearchPattern( const QString& pattern, bool ignoreC
 }
 
 bool QuickFindPattern::matchLine( const QString& line,
-                                  klogg::vector<HighlightedMatch>& matches ) const
+                                  plogg::vector<HighlightedMatch>& matches ) const
 {
     matches.clear();
 

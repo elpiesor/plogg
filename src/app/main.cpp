@@ -49,7 +49,7 @@
 #include <mimalloc.h>
 #include <roaring.hh>
 
-#ifdef KLOGG_HAS_HS
+#ifdef PLOGG_HAS_HS
 #include <hs.h>
 #endif
 
@@ -62,9 +62,9 @@
 #include "styles.h"
 
 #include "cli.h"
-#include "kloggapp.h"
+#include "ploggapp.h"
 
-#ifdef KLOGG_PORTABLE
+#ifdef PLOGG_PORTABLE
 const bool PersistentInfo::ForcePortable = true;
 #else
 const bool PersistentInfo::ForcePortable = false;
@@ -116,14 +116,14 @@ void setApplicationAttributes( bool enableQtHdpi, int scaleFactorRounding )
 
 int main( int argc, char* argv[] )
 {
-#ifdef KLOGG_USE_MIMALLOC
+#ifdef PLOGG_USE_MIMALLOC
     mi_process_init();
 #endif
 
     const auto& config = Configuration::getSynced();
     setApplicationAttributes( config.enableQtHighDpi(), config.scaleFactorRounding() );
 
-    KloggApp app( argc, argv );
+    PloggApp app( argc, argv );
 
 
     MainWindow::installLanguage( config.language() );
@@ -159,7 +159,7 @@ int main( int argc, char* argv[] )
     roaring_memory_allocators.aligned_free = mi_free;
     roaring_init_memory_hook(roaring_memory_allocators);
 
-#ifdef KLOGG_HAS_HS
+#ifdef PLOGG_HAS_HS
     hs_set_allocator(mi_malloc, mi_free);
 #endif
 

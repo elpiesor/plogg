@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_PATTERN_MATHCHER_H
-#define KLOGG_PATTERN_MATHCHER_H
+#ifndef PLOGG_PATTERN_MATHCHER_H
+#define PLOGG_PATTERN_MATHCHER_H
 
 #include <memory>
 #include <qchar.h>
@@ -51,7 +51,7 @@ class RegularExpression {
     bool isBooleanCombination_ = false;
 
     QString expression_;
-    klogg::vector<RegularExpressionPattern> subPatterns_;
+    plogg::vector<RegularExpressionPattern> subPatterns_;
 
     bool isValid_ = false;
     QString errorString_;
@@ -84,7 +84,7 @@ class PatternMatcher {
 
 class MultiRegularExpression {
   public:
-    explicit MultiRegularExpression( const klogg::vector<RegularExpressionPattern>& patterns );
+    explicit MultiRegularExpression( const plogg::vector<RegularExpressionPattern>& patterns );
 
     std::unique_ptr<MultiPatternMatcher> createMatcher() const;
 
@@ -92,7 +92,7 @@ class MultiRegularExpression {
     QString errorString() const;
 
   private:
-    klogg::vector<RegularExpressionPattern> patterns_;
+    plogg::vector<RegularExpressionPattern> patterns_;
 
     bool isValid_ = false;
     QString errorString_;
@@ -107,11 +107,11 @@ class MultiPatternMatcher {
     explicit MultiPatternMatcher( const MultiRegularExpression& expression );
     ~MultiPatternMatcher();
 
-    klogg::vector<std::pair<RegularExpressionPattern, bool>> match( std::string_view line ) const;
+    plogg::vector<std::pair<RegularExpressionPattern, bool>> match( std::string_view line ) const;
 
   private:
     MatcherVariant matcher_;
-    klogg::vector<RegularExpressionPattern> patterns_;
+    plogg::vector<RegularExpressionPattern> patterns_;
 };
 
 #endif

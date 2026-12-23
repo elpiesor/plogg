@@ -865,8 +865,8 @@ void CrawlerWidget::showPluginOutput( std::shared_ptr<const SearchResultArray> m
         if ( line && *line < logData_->getNbLine() )
             logMainView_->selectAndDisplayLine( *line );
     } );
-    connect( view, &AbstractLogView::markLines, this, [ this ]( const klogg::vector<LineNumber>& lines ) {
-        klogg::vector<LineNumber> source;
+    connect( view, &AbstractLogView::markLines, this, [ this ]( const plogg::vector<LineNumber>& lines ) {
+        plogg::vector<LineNumber> source;
         for ( auto index : lines ) {
             if ( auto line = pluginRows_->sourceLine( index ) )
                 source.push_back( *line );
@@ -1051,9 +1051,9 @@ void CrawlerWidget::updateLineNumberHandler( LineNumber line, LinesCount nLines,
     Q_EMIT newSelection( line, nLines, startCol, nSymbols );
 }
 
-void CrawlerWidget::markLinesFromMain( const klogg::vector<LineNumber>& lines )
+void CrawlerWidget::markLinesFromMain( const plogg::vector<LineNumber>& lines )
 {
-    klogg::vector<LineNumber> alreadyMarkedLines;
+    plogg::vector<LineNumber> alreadyMarkedLines;
     alreadyMarkedLines.reserve( lines.size() );
 
     bool markAdded = false;
@@ -1090,9 +1090,9 @@ void CrawlerWidget::markLinesFromMain( const klogg::vector<LineNumber>& lines )
     update();
 }
 
-void CrawlerWidget::markLinesFromFiltered( const klogg::vector<LineNumber>& lines )
+void CrawlerWidget::markLinesFromFiltered( const plogg::vector<LineNumber>& lines )
 {
-    klogg::vector<LineNumber> linesInMain( lines.size() );
+    plogg::vector<LineNumber> linesInMain( lines.size() );
     std::transform( lines.cbegin(), lines.cend(), linesInMain.begin(),
                     [ this ]( const auto& filteredLine ) {
                         if ( filteredLine < logData_->getNbLine() ) {

@@ -17,8 +17,8 @@
  * along with klogg.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef KLOGG_REGULAR_EXPRESSION_PATTERN_H
-#define KLOGG_REGULAR_EXPRESSION_PATTERN_H
+#ifndef PLOGG_REGULAR_EXPRESSION_PATTERN_H
+#define PLOGG_REGULAR_EXPRESSION_PATTERN_H
 
 #include <QRegularExpression>
 #include <QString>

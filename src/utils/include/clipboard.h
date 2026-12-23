@@ -19,7 +19,7 @@
 
 #include "log.h"
 #include <exception>
-#ifndef KLOGG_CLIPBOARD_H
+#ifndef PLOGG_CLIPBOARD_H
 
 #include <QApplication>
 #include <QClipboard>

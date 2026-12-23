@@ -1,5 +1,5 @@
 add_library(
-  klogg_utils
+  plogg_utils
   ${CMAKE_CURRENT_SOURCE_DIR}/include/atomicflag.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/uuid.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/dispatch_to.h
@@ -15,20 +15,20 @@ add_library(
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpu_info.cpp
 )
 
-set_target_properties(klogg_utils PROPERTIES AUTOMOC ON)
+set_target_properties(plogg_utils PROPERTIES AUTOMOC ON)
 
-target_include_directories(klogg_utils PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(plogg_utils PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(
-  klogg_utils
+  plogg_utils
   PUBLIC project_options
          project_warnings
-         klogg_version
-         klogg_logging
+         plogg_version
+         plogg_logging
          Qt${QT_VERSION_MAJOR}::Gui
          Qt${QT_VERSION_MAJOR}::Widgets
          Qt${QT_VERSION_MAJOR}::Network
          Qt${QT_VERSION_MAJOR}::Concurrent
          whereami
          type_safe
-         klogg_mimalloc_wrapper
+         plogg_mimalloc_wrapper
 )
