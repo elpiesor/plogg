@@ -112,6 +112,7 @@ struct CliParameters {
             parser.addOption( patternOption );
         }
 
+        app.setApplicationVersion( ploggVersion() );
         parser.process( app );
 
         if ( parser.isSet( helpOption ) ) {
