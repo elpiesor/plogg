@@ -248,7 +248,11 @@ set(CPACK_PACKAGE_ICON "${ICON_FILE}")
 if(UNIX)
   include(InstallRequiredSystemLibraries)
 
-  set(CPACK_STRIP_FILES "bin/klogg")
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(CPACK_STRIP_FILES "bin/plogg")
+  else()
+    set(CPACK_STRIP_FILES "bin/klogg")
+  endif()
 
   if(APPLE)
     set(CPACK_GENERATOR "DragNDrop")

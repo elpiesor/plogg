@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=klogg
 GenericName=Log file viewer
-Exec=klogg %F
+Exec=plogg %F
 Icon=klogg
 Type=Application
 Comment=A smart interactive log explorer.
@@ -11,9 +11,9 @@ MimeType=text/plain;
 Actions=Session;NewInstance;
 
 [Desktop Action Session]
-Exec=klogg --load-session %F
+Exec=plogg --load-session %F
 Name=Open With Previous Session
 
 [Desktop Action NewInstance]
-Exec=klogg --multi %F
+Exec=plogg --multi %F
 Name=Open In A New klogg Window

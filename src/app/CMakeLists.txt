@@ -72,6 +72,15 @@ if(WIN32)
   add_dependencies(ci_build klogg_portable)
 endif()
 
+# The programs are called plogg. The targets keep their klogg names, so that
+# existing commands such as "ninja klogg" still work. Only Linux is renamed:
+# the packaging for the other systems still refers to the old file names.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set_target_properties(klogg PROPERTIES OUTPUT_NAME plogg)
+  set_target_properties(klogg_portable PROPERTIES OUTPUT_NAME plogg_portable)
+  set_target_properties(klogg_grep PROPERTIES OUTPUT_NAME plogg_grep)
+endif()
+
 set_target_properties(klogg PROPERTIES AUTORCC ON)
 set_target_properties(klogg PROPERTIES AUTOMOC ON)
 set_target_properties(klogg_portable PROPERTIES AUTORCC ON)

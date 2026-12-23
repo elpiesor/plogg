@@ -988,6 +988,9 @@ Holding `Shift` while scrolling will scroll faster.
 
 ## Command line options
 
+In this fork the program is called `plogg` (`plogg_portable` is the portable build and `plogg_grep` the
+console search tool). Its settings are still kept under the name klogg.
+
 |Switch             |Actions                                                   |
 |-------------------|----------------------------------------------------------|
 |-h, --help         |print help message and exit                               |

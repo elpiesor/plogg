@@ -8,7 +8,7 @@ AppDir:
     name: klogg
     icon: klogg
     version: latest
-    exec: usr/bin/klogg
+    exec: usr/bin/plogg
     exec_args: $@
 
   runtime:
