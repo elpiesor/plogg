@@ -1375,7 +1375,7 @@ void MainWindow::about()
         tr( "<h2>plogg %1</h2>"
             "<p>A log explorer with Python plugins.</p>"
             "<p>Built %2 from %3</p>"
-            "<p><a href=\"https://github.com/elpiesor/klogg\">https://github.com/elpiesor/klogg</a></p>"
+            "<p><a href=\"https://github.com/elpiesor/plogg\">https://github.com/elpiesor/plogg</a></p>"
             "<p>This is a fork of <a href=\"https://github.com/variar/klogg\">klogg</a>, which is a fork of glogg</p>"
             "<p><a href=\"http://glogg.bonnefon.org/\">http://glogg.bonnefon.org/</a></p>"
             "<p>Using icons from <a href=\"https://icons8.com\">icons8.com</a> project</p>"

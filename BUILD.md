@@ -10,11 +10,10 @@ will be enabled if available on build machine.
 
 ## Getting the Source
 
-This project is [hosted on GitHub](https://github.com/elpiesor/klogg). The Python plugin system lives on the `plugin_support` branch.
-You can clone it using this command:
+This project is [hosted on GitHub](https://github.com/elpiesor/plogg). You can clone it using this command:
 
 ```
-git clone --branch plugin_support https://github.com/elpiesor/klogg
+git clone https://github.com/elpiesor/plogg
 ```
 
 ## Dependencies

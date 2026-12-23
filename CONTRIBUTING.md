@@ -64,7 +64,7 @@ The documentation is in [DOCUMENTATION.md](DOCUMENTATION.md).
 # How to contribute code
 
 Unsure where to begin contributing to plogg?
-You can start by looking through the [open issues](https://github.com/elpiesor/klogg/issues).
+You can start by looking through the [open issues](https://github.com/elpiesor/plogg/issues).
 
 Working on your first Pull Request? You can learn how from this free series, [How to Contribute to an Open Source Project on GitHub](https://egghead.io/series/how-to-contribute-to-an-open-source-project-on-github).
 

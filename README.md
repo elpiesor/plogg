@@ -174,7 +174,7 @@ First, please refer to the
 [documentation](DOCUMENTATION.md)
 page.
 
-You can open issues on the [plogg issues page](https://github.com/elpiesor/klogg/issues).
+You can open issues on the [plogg issues page](https://github.com/elpiesor/plogg/issues).
 
 ## Contributing
 

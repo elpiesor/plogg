@@ -111,7 +111,7 @@ void IssueReporter::reportIssue( IssueTemplate issueTemplate, const QString& inf
     QUrlQuery query;
     query.addQueryItem( "body", body );
 
-    QUrl url( "https://github.com/elpiesor/klogg/issues/new" );
+    QUrl url( "https://github.com/elpiesor/plogg/issues/new" );
     url.setQuery( query );
     QDesktopServices::openUrl( url );
 }
