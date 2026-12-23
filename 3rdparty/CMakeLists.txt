@@ -74,7 +74,26 @@ elseif(PLOGG_USE_VECTORSCAN)
     "BUIlD_AVX512VBMI OFF"
     "FAT_RUNTIME OFF"
   )
- 
+
+  # On x86 Vectorscan adds -march=native to its own flags and no option can
+  # change it. The flags of plogg come first on the command line, so for a
+  # generic build Vectorscan would still be compiled for the CPU of the build
+  # machine, and the program would die with an illegal instruction on any older
+  # CPU. The options of a target come last: put the baseline of Vectorscan
+  # (SSE4.2 and POPCNT) there.
+  if(PLOGG_GENERIC_CPU
+     AND NOT MSVC
+     AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
+    get_property(vectorscan_targets DIRECTORY ${vectorscan_SOURCE_DIR}
+                 PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(vectorscan_target IN LISTS vectorscan_targets)
+      get_target_property(vectorscan_target_type ${vectorscan_target} TYPE)
+      if(vectorscan_target_type MATCHES "STATIC_LIBRARY|SHARED_LIBRARY|OBJECT_LIBRARY")
+        target_compile_options(${vectorscan_target} PRIVATE -march=nehalem -mtune=generic)
+      endif()
+    endforeach()
+  endif()
+
   message("Adding alias for vectorscan")
   add_library(plogg_vectorscan INTERFACE)
   target_link_libraries(plogg_vectorscan INTERFACE hs)
