@@ -63,7 +63,7 @@ which keeps plogg close to upstream. The full list is in the commit history
 
 ### Comparing with klogg
 
-plogg is based on klogg 24.11 and keeps all of its features.
+plogg is based on klogg 24.11 and keeps all of its features, except compatibility with macOS and Windows.
 
 And on top of that plogg:
 
