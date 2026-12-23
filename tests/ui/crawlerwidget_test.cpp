@@ -810,7 +810,29 @@ SCENARIO( "A JSON server keeps a per-document formatted snapshot", "[ui][python]
     server->selectLineRequested( rows.size() );
     REQUIRE( visitor.mainViewSelectedText() == rows.at( 2 ) );
     REQUIRE( visitor.pluginOutput( "path:/items/0/name" ) == rows.at( 4 ) );
+    REQUIRE( visitor.visibleOptions() == "cri-" );
+
+    // The options apply to text. Exact queries are not changed by them.
+    visitor.allOptions( false, false, false, false );
     REQUIRE( visitor.pluginOutput( "ada" ) == rows.at( 4 ) );
+    visitor.allOptions( true, false, false, false );
+    REQUIRE( visitor.pluginOutput( "ada" ) == "No output." );
+    REQUIRE( visitor.pluginOutput( "Ada" ) == rows.at( 4 ) );
+    visitor.allOptions( false, true, false, false );
+    REQUIRE( visitor.pluginOutput( "a.a" ) == rows.at( 4 ) );
+    REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+    visitor.allOptions( true, true, false, false );
+    REQUIRE( visitor.pluginOutput( "A.a" ) == rows.at( 4 ) );
+    REQUIRE( visitor.pluginOutput( "a.a" ) == "No output." );
+    visitor.allOptions( false, false, true, false );
+    QStringList without;
+    for ( const auto& row : rows ) {
+        if ( !row.contains( "42" ) )
+            without << row;
+    }
+    REQUIRE( visitor.pluginOutput( "42" ) == without.join( "\n" ) );
+    REQUIRE( visitor.pluginOutput( "ref:42" ) == rows.at( 7 ) );
+    REQUIRE( visitor.pluginOutput( "path:/items/0/name" ) == rows.at( 4 ) );
     REQUIRE( visitor.server() == server );
 }
 
@@ -870,6 +892,25 @@ SCENARIO( "Hex view shows binary data and links search hits to dump rows", "[ui]
     visitor.clickPluginRow( 0 );
     REQUIRE( visitor.mainViewSelectedText() == rows.first() );
     REQUIRE( visitor.pluginOutput( "FE FF" ) == rows.at( 15 ) );
+    REQUIRE( visitor.visibleOptions() == "cr--" );
+
+    // Match case, Use regex and the text: prefix. Bytes are always exact.
+    visitor.allOptions( true, false, false, false );
+    REQUIRE( visitor.pluginOutput( "hello" ) == "No output." );
+    REQUIRE( visitor.pluginOutput( "Hello" ) == firstSearch );
+    visitor.allOptions( false, false, false, false );
+    REQUIRE( visitor.pluginOutput( "hELLO" ) == firstSearch );
+    REQUIRE( visitor.pluginOutput( "H.llo" ) == "No output." );
+    visitor.allOptions( true, true, false, false );
+    REQUIRE( visitor.pluginOutput( "H.l+o" ) == firstSearch );
+    REQUIRE( visitor.pluginOutput( "h.l+o" ) == "No output." );
+    REQUIRE( visitor.pluginOutput( "text:H.l+o" ) == "No output." );
+    REQUIRE( visitor.pluginOutput( "FE FF" ) == rows.at( 15 ) );
+    REQUIRE( visitor.pluginOutput( R"(\x00\x01\x02)" ) == rows.at( 0 ) );
+    REQUIRE( visitor.pluginOutput( "(" ).contains( "Invalid regex" ) );
+    visitor.allOptions( false, true, false, false );
+    REQUIRE( visitor.pluginOutput( "h.l+o" ) == firstSearch );
+    visitor.allOptions( true, true, false, false );
     REQUIRE( visitor.pluginOutput( "@0x1f:2" ) == rows.at( 1 ) + "\n" + rows.at( 2 ) );
     REQUIRE( visitor.pluginOutput( "hex:xyz" ).contains( "Invalid hex" ) );
     REQUIRE( visitor.pluginOutput( "not in file" ) == "No output." );

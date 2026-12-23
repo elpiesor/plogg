@@ -13,6 +13,7 @@ PLUGIN_EDIT = "line"
 PLUGIN_RUNTIME = "server"
 PLUGIN_GUI = "JSON Explorer"
 PLUGIN_HINT = "Text, ref:42, ref:#/items/0 or path:/items/0"
+PLUGIN_SEARCH_OPTIONS = "case regex inverse"
 
 rows, paths, references, objects = [], {}, {}, {}
 
@@ -48,7 +49,22 @@ def render(value, path="", depth=0, prefix="", comma=False, field=""):
     paths[path] = (start, len(rows))
 
 
-def matches(query):
+def text_test(query, match_case, regex):
+    """A function telling whether a formatted line contains the text."""
+    if regex:
+        try:
+            pattern = re.compile(query, 0 if match_case else re.IGNORECASE)
+        except re.error as error:
+            raise ValueError(f"Invalid regex: {error}")
+        return lambda row: pattern.search(row) is not None
+    if match_case:
+        return lambda row: query in row
+    term = query.casefold()
+    return lambda row: term in row.casefold()
+
+
+def matches(query, match_case=False, regex=False, inverse=False):
+    """path: and ref: queries are exact. The options apply to text."""
     if query.startswith("path:"):
         key = query[5:]
         if key not in paths:
@@ -60,8 +76,8 @@ def matches(query):
         if key.startswith("#") and key[1:] in objects:
             hits.update(references.get(objects[key[1:]], []))
         return sorted(hits)
-    term = query.casefold()
-    return (n for n, row in enumerate(rows) if term in row.casefold())
+    test = text_test(query, match_case, regex)
+    return (n for n, row in enumerate(rows) if test(row) != inverse)
 
 
 def reply(**fields):
@@ -207,7 +223,8 @@ if __name__ == "__main__":
                     for row in rows:
                         print(row, file=out)
                 else:
-                    for n in matches(cmd["pattern"]):
+                    for n in matches(cmd["pattern"], cmd.get("matchCase", False),
+                                     cmd.get("regex", False), cmd.get("inverse", False)):
                         print(f"{n + 1}:{rows[n]}", file=out)
             reply(ok=True)
         except Exception as error:

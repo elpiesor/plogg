@@ -219,8 +219,11 @@ output. Generated rows without a source number cannot be marked.
 Select **Plugins → JSON Viewer** to format one JSON document on opening.
 Opening a file leaves it unchanged. Each tab keeps its own formatted
 snapshot and reference index in memory until closed or reloaded. Use
-Reload after external edits. Plain queries match formatted text ignoring
-case. Try the following with
+Reload after external edits. Plain queries match formatted text. The
+**Match case**, **Use regex** and **Inverse** buttons apply to them: with
+**Match case** off case is ignored, with **Use regex** the query is a Python
+regular expression and **Inverse** lists the lines that do not match. The
+`ref:` and `path:` queries below are exact and ignore these buttons. Try the following with
 `{"items":[{"id":42}],"userId":42,"link":{"$ref":"#/items/0"}}`.
 
 - `ref:42` finds references to ID 42.
@@ -326,9 +329,14 @@ searches the rendered dump when selected in place of the Hex view filter.
 With the Hex view filter active, enter a query and press Return. Click a result to select
 its row in the upper pane. Matches spanning two rows show both rows.
 
-- `Hello` searches for the exact UTF-8 bytes of the text.
-- `DE AD BE EF`, `hex:DEADBEEF` and `hex:00` search for byte sequences.
-  Prefix a query with `text:` to force literal text, as in `text:DE AD`.
+- `Hello` searches for the UTF-8 bytes of the text. The **Match case** and
+  **Use regex** buttons apply to text. With **Match case** off, only ASCII
+  letters ignore case. With **Use regex** the query is a Python regular
+  expression over the bytes, where `.` also matches a newline and `\x00`
+  stands for a zero byte. A match longer than 64 KiB may be missed.
+- `DE AD BE EF`, `hex:DEADBEEF` and `hex:00` search for byte sequences. Bytes
+  are always exact. Prefix a query with `text:` to force literal text, even with
+  **Use regex**, as in `text:DE AD`.
 - `@0x100:256` shows the rows covering 256 bytes from offset 0x100.
   Offsets and lengths may be decimal or prefixed with `0x`. Omit the
   length to show everything from that offset to the end of the file.
