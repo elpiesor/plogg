@@ -1,0 +1,125 @@
+name: Build
+
+# Started by hand: Actions tab, Build, Run workflow.
+#
+# Builds plogg on Ubuntu 24.04, runs the tests and makes a .deb package and a
+# tar.gz with the programs. Both are kept as artifacts of the run. Tick
+# "release" to also publish them as a GitHub release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, for example 24.11.1. Leave empty for 24.11.0.<run number>"
+        type: string
+        required: false
+        default: ""
+      release:
+        description: "Publish a GitHub release (needs a version)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and package
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check the options
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_RELEASE: ${{ inputs.release }}
+        run: |
+          if [ "$INPUT_RELEASE" = "true" ] && [ -z "$INPUT_VERSION" ]; then
+            echo "A release needs a version, for example 24.11.1" >&2
+            exit 1
+          fi
+
+      - name: Check out the sources
+        uses: actions/checkout@v4
+
+      - name: Set the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION#v}"
+          if [ -z "$version" ]; then
+            version="24.11.0.${GITHUB_RUN_NUMBER}"
+          fi
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}$'; then
+            echo "The version must be numbers separated by dots, for example 24.11.1" >&2
+            exit 1
+          fi
+          echo "KLOGG_VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build git ca-certificates file pkg-config python3 \
+            qtbase5-dev qttools5-dev qttools5-dev-tools libboost-dev ragel
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DKLOGG_GENERIC_CPU=ON
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Make the packages
+        run: |
+          (cd build && cpack)
+          mkdir -p dist/plogg
+          install -s -m 755 build/output/plogg build/output/plogg_portable build/output/plogg_grep dist/plogg/
+          cp COPYING NOTICE README.md DOCUMENTATION.md dist/plogg/
+          tar -C dist -czf "dist/plogg-${KLOGG_VERSION}-linux-x86_64.tar.gz" plogg
+          cp build/packages/*.deb dist/
+          rm -r dist/plogg
+          ls -l dist
+
+      - name: Keep the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: plogg-linux
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish the release
+    if: ${{ inputs.release }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Get the packages
+        uses: actions/download-artifact@v4
+        with:
+          name: plogg-linux
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: >
+          gh release create "v${VERSION}" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --target "$GITHUB_SHA"
+          --title "plogg ${VERSION}"
+          --generate-notes

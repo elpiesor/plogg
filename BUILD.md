@@ -20,9 +20,9 @@ git clone https://github.com/elpiesor/plogg
 
 To build plogg:
 
-- cmake 3.12 or later to generate build files
-- C++ compiler with C++17 support (at least gcc 7.5 or clang 7)
-- Qt libraries 5.9 or later (tested with Qt 5.15.2):
+- cmake 3.14 or later to generate build files (tested with 3.28)
+- C++ compiler with C++17 support (tested with gcc 13)
+- Qt 5 libraries (tested with Qt 5.15.2 and 5.15.13):
   - QtCore
   - QtGui
   - QtWidgets
@@ -72,7 +72,7 @@ Here is how to build plogg on Debian or Ubuntu based systems.
 Install dependencies:
 
 ```
-sudo apt-get install build-essential cmake git qtbase5-dev qttools5-dev libboost-all-dev ragel python3
+sudo apt-get install build-essential cmake git pkg-config qtbase5-dev qttools5-dev libboost-all-dev ragel python3
 ```
 
 Configure and build plogg:
@@ -82,7 +82,7 @@ cd <path_to_plogg_repository_clone>
 mkdir build_root
 cd build_root
 cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo ..
-cmake --build .
+cmake --build . --parallel $(nproc)
 ```
 
 If Qt is not installed system-wide, tell cmake where it is, for example `-DQt5_DIR=<path_to_qt>/lib/cmake/Qt5`.
@@ -99,6 +99,36 @@ Binaries are placed into `build_root/output`:
 The cmake targets keep their klogg names, so to build only the program use `cmake --build . --target klogg`.
 
 Settings and plugins are still kept under the name klogg (`~/.config/klogg`).
+
+## Building a package
+
+On Debian and Ubuntu based systems cmake can make a `.deb` package. It needs the `file` utility. Build for a generic CPU,
+so that the package runs on any x86-64 machine, and then run `cpack`:
+
+```
+sudo apt-get install file
+cd <path_to_plogg_repository_clone>
+mkdir build_root
+cd build_root
+cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKLOGG_GENERIC_CPU=ON ..
+cmake --build . --parallel $(nproc)
+cpack
+```
+
+The package is placed into `build_root/packages`. It installs the program as `plogg`, and the menu entry, icons and
+documentation under the name plogg, so it can be installed next to klogg.
+
+## Continuous integration
+
+The workflow `.github/workflows/build.yml` is started by hand: open the **Actions** tab of the repository, choose **Build**
+and click **Run workflow**. It builds plogg on Ubuntu 24.04, runs the tests and keeps the `.deb` package and a `tar.gz`
+with the programs as artifacts of the run (30 days).
+
+The workflow has two options:
+
+- **version**, for example `24.11.1`. When it is empty the version is `24.11.0.<run number>`.
+- **release**, which also publishes the packages as a GitHub release named `v<version>`. This needs a version. The tag
+  is created on the commit that was built.
 
 ## Running tests
 
