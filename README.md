@@ -1,6 +1,4 @@
-# plogg
-
-![media_small](https://user-images.githubusercontent.com/1620716/119145300-2d98b800-ba52-11eb-8d87-abe72cf65dd1.png)
+![plogg - log explorer](docs/logo.png)
 
 [![GitHub license](https://img.shields.io/github/license/variar/klogg.svg?style=flat)](https://github.com/variar/klogg/blob/master/COPYING)
 [![C++](https://img.shields.io/github/languages/top/variar/klogg?style=flat)]()
@@ -12,10 +10,8 @@
 [![Github all releases](https://img.shields.io/github/downloads/variar/klogg/total?style=flat)](https://github.com/variar/klogg/releases/)
 [ ![Github](https://img.shields.io/github/v/release/variar/klogg?style=flat&label=Stable%20release&)](https://github.com/variar/klogg/releases/latest)
 
-[![Packaging status](https://repology.org/badge/vertical-allrepos/klogg.svg)](https://repology.org/project/klogg/versions)
-
 > **plogg is a fork of [klogg](https://github.com/variar/klogg) with a Python plugin system.**
-> The program keeps the name klogg on disk: the executable is `klogg` and its settings live in `~/.config/klogg`.
+> The executable is `plogg`. Settings and plugins still live in `~/.config/klogg`, and the build targets keep their klogg names.
 > It has been built and tested on Linux only. See [Python plugins](#python-plugins).
 
 Development status
@@ -47,7 +43,6 @@ I try to keep a [changelog](CHANGELOG.md) with monthly changes.
 
 1. [About the Project](#about-the-project)
 1. [Python plugins](#python-plugins)
-1. [Installation](#installation)
 1. [Building](#building)
 1. [How to Get Help](#how-to-get-help)
 1. [Contributing](#contributing)
@@ -216,7 +211,7 @@ they can ask it to open a file at a line, select a line or run a search. See the
 
 If a plugin ever gets in the way, for example it makes the program misbehave when it starts:
 
-* run `klogg --no-plugins` to turn the whole plugin system off for that run,
+* run `plogg --no-plugins` to turn the whole plugin system off for that run,
 * or clear **Enable plugins** in **Settings → General** (`plugins.enabled=false` in `klogg.conf`),
 * or put the word `DISABLED` at the very start of one plugin file to ignore just that plugin.
 
@@ -231,73 +226,13 @@ See [Requirements and platform support](DOCUMENTATION.md#requirements-and-platfo
 
 **[Back to top](#table-of-contents)**
 
-## Installation
-
-This project uses [Calendar Versioning](https://calver.org/). For a list of available versions, see the [repository tag list](https://github.com/variar/klogg/tags).
-
-### Current stable release builds
-
-The packages below are built from upstream klogg and do **not** include the plugin system.
-To use the plugins, build plogg from source (see [Building](#building)).
-
-Upstream binaries can be downloaded from GitHub releases.
-
-[ ![Release](https://img.shields.io/github/v/release/variar/klogg?style=flat)](https://github.com/variar/klogg/releases/latest)
-
-#### Linux
-It is recommended to use klogg package from distribution-specific [repositories](https://repology.org/project/klogg/versions).
-
-Generic packages are available from klogg DEB and RPM repositories hosted at GitHub Pages.
-They are built to run on Ubuntu 18.04/20.04/22.04 and Oracle Linux 7/8 (x86-64 only).
-
-For DEB packages first download the gpg key:
-```
-curl -sS https://klogg.filimonov.dev/klogg.gpg.key | gpg --dearmor | sudo tee /etc/apt/keyrings/klogg.gpg
-```
-
-You might need to manually create `/etc/apt/keyrings` directory.
-
-Then download the repository list file for you distribution (replace `<ubuntu_release>` with one of `bionic`, `focal`, `jammy`):
-```
-curl -sS https://klogg.filimonov.dev/deb/klogg.<ubuntu_release>.list | sudo tee /etc/apt/sources.list.d/klogg.list
-```
-
-Finally, install using apt
-```
-sudo apt-get update
-sudo apt install klogg
-```
-
-If there is already an entry for JFrogg hosted klogg repository in `/etc/apt/sources.list`, then remove this line from it:
-```
-deb [trusted=yes] https://favpackage.jfrog.io/artifactory/klogg_deb/ <ubuntu_release> utils
-```
-
-For RPM download klogg repo file (replace `<oracle_release>` with one of `7`, `8`):
-```
-curl -sS https://klogg.filimonov.dev/rpm/klogg-oracle-<oracle_release>.repo | sudo tee /etc/yum.repos.d/klogg-rpm.repo
-```
-
-Then install using yum
-```
-sudo yum update
-sudo yum install klogg
-```
-
-There is also an AppImage package that can be used without installation. To run klogg from AppImage, download the package and make in executable with either a file manager or terminal command `chmod +x <path_to_klogg_AppImage>` and then run the AppImage file.
-
-AppImage uses FUSE2 and Ubuntu 22.04 has moved away from FUSE2 into FUSE3 and therefore you need to install the necessary package to enable compatibility with FUSE2 `sudo apt install libfuse2`.
-
-As indicated by this link from the official appimage documentation: https://docs.appimage.org/user-guide/troubleshooting/fuse.html#setting-up-fuse-2-x-alongside-of-fuse-3-x-on-recent-ubuntu-22-04-debian-and-their-derivatives
-
-**[Back to top](#table-of-contents)**
-
 ## Building
 
 Please review
 [BUILD.md](BUILD.md)
 for how to setup plogg on your local machine for development and testing purposes.
-The build targets and the executable are still called klogg.
+The build targets keep their klogg names (`ninja klogg`), but the programs they produce are called
+`plogg`, `plogg_portable` and `plogg_grep`.
 Running the plugins needs Python 3.7 or later, see [Python plugins](#python-plugins).
 
 ## How to Get Help
