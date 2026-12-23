@@ -1,8 +1,8 @@
-[klogg]
-Copyright (c) 2016 -- 2021 Anton Filimonov
+[plogg]
+Copyright (c) 2026 elpiesor
 
-klogg is free software; you can redistribute it and/or modify it under
-the terms of the GNU General PubLic License as published by the Free
+plogg is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
 Software Foundation; either version 3 of the License, or (at your option)
 any later version.
 
@@ -10,6 +10,25 @@ This program is distributed in the hope that it will be useful, but
 WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
 for more details.
+
+===
+This product is based on software developed by Anton Filimonov:
+klogg (https://github.com/variar/klogg) licensed under the terms
+of the GNU General Public License as published by the Free Software
+Foundation; either version 3 of the License, or (at your option)
+any later version.
+
+> Copyright (c) 2016 -- 2021 Anton Filimonov
+>
+> klogg is free software; you can redistribute it and/or modify it under
+> the terms of the GNU General PubLic License as published by the Free
+> Software Foundation; either version 3 of the License, or (at your option)
+> any later version.
+>
+> This program is distributed in the hope that it will be useful, but
+> WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+> or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+> for more details.
 
 ===
 This product is based on software developed by Nicolas Bonnefon:
