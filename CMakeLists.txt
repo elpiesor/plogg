@@ -57,20 +57,6 @@ set(DOCUMENTATION_FILE ${CMAKE_CURRENT_SOURCE_DIR}/DOCUMENTATION.md)
 set(DOCUMENTATION_HTML ${CMAKE_BINARY_DIR}/generated/documentation.html)
 set(DOCUMENTATION_RESOURCE ${CMAKE_BINARY_DIR}/generated/documentation.qrc)
 
-if(WIN32)
-  set(ICON_NAME klogg.ico)
-elseif(APPLE)
-  set(ICON_NAME klogg.icns)
-endif()
-
-if(NOT
-   ${ICON_NAME}
-   STREQUAL
-   ""
-)
-  set(ICON_FILE ${CMAKE_CURRENT_SOURCE_DIR}/Resources/${ICON_NAME})
-endif()
-
 if(MSVC AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 19.14)
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /experimental:external /external:W0 ")
   set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "/external:I ")
@@ -242,94 +228,77 @@ set(CPACK_RESOURCE_FILE_LICENSE "${COPYING_FILE}")
 set(CPACK_PACKAGE_VERSION
     "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}.${PROJECT_VERSION_TWEAK}"
 )
-set(CPACK_PACKAGE_ICON "${ICON_FILE}")
 
 if(UNIX)
   include(InstallRequiredSystemLibraries)
 
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(CPACK_STRIP_FILES "bin/plogg")
-  else()
-    set(CPACK_STRIP_FILES "bin/plogg")
-  endif()
+  set(CPACK_STRIP_FILES "bin/plogg")
 
-  if(APPLE)
-    set(CPACK_GENERATOR "DragNDrop")
-    set(CPACK_DMG_FORMAT "UDBZ")
-    set(CPACK_DMG_VOLUME_NAME "${PROJECT_NAME}")
-    set(CPACK_SYSTEM_NAME "OSX")
-    set(CPACK_DMG_BACKGROUND_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/packaging/osx/dmg_background.tif")
-    set(CPACK_DMG_DS_STORE_SETUP_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/packaging/osx/dmg_setup.scpt")
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/16x16/plogg.png
+          DESTINATION share/icons/hicolor/16x16/apps
+          RENAME plogg.png
+  )
 
-  else()
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/16x16/plogg.png
-            DESTINATION share/icons/hicolor/16x16/apps
-            RENAME plogg.png
-    )
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/32x32/plogg.png
+          DESTINATION share/icons/hicolor/32x32/apps
+          RENAME plogg.png
+  )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/32x32/plogg.png
-            DESTINATION share/icons/hicolor/32x32/apps
-            RENAME plogg.png
-    )
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/48x48/plogg.png
+          DESTINATION share/icons/hicolor/48x48/apps
+          RENAME plogg.png
+  )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/48x48/plogg.png
-            DESTINATION share/icons/hicolor/48x48/apps
-            RENAME plogg.png
-    )
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/scalable/plogg.svg
+          DESTINATION share/icons/hicolor/scalable/apps
+          RENAME plogg.svg
+  )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/scalable/plogg.svg
-            DESTINATION share/icons/hicolor/scalable/apps
-            RENAME plogg.svg
-    )
+  install(
+    FILES ${COPYING_FILE}
+          ${NOTICE_FILE}
+          ${README_FILE}
+          ${DOCUMENTATION_HTML}
+          ${DOCUMENTATION_FILE}
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/plogg
+  )
 
-    install(
-      FILES ${COPYING_FILE}
-            ${NOTICE_FILE}
-            ${README_FILE}
-            ${DOCUMENTATION_HTML}
-            ${DOCUMENTATION_FILE}
-      DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/plogg
-    )
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/plogg.desktop DESTINATION share/applications RENAME plogg.desktop)
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/plogg.desktop DESTINATION share/applications RENAME plogg.desktop)
+  set(CPACK_GENERATOR DEB)
 
-    set(CPACK_GENERATOR DEB)
+  #deb
+  set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+  set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
+  set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/elpiesor/plogg")
+  set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+  set(CPACK_DEBIAN_PACKAGE_MAINTAINER "elpiesor <${CPACK_PACKAGE_CONTACT}>")
+  set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS YES)
 
-    #deb
-    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
-    set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
-    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/elpiesor/plogg")
-    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "elpiesor <${CPACK_PACKAGE_CONTACT}>")
-    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS YES)
-
-    #RPM
-    set(CPACK_RPM_PACKAGE_ARCHITECTURE "x86_64")
-    set(CPACK_RPM_PACKAGE_LICENSE "GPLv3")
-    set(CPACK_RPM_PACKAGE_AUTOREQ YES)
-    #set(CPACK_RPM_PACKAGE_REQUIRES "qt5-qtbase >= ${PLOGG_QT_VERSION}")
-    set(CPACK_RPM_PACKAGE_URL "https://github.com/elpiesor/plogg")
-    set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
-        /usr/share/applications
-        /usr/share/icons
-        /usr/share/icons/hicolor
-        /usr/share/icons/hicolor/16x16
-        /usr/share/icons/hicolor/16x16/apps
-        /usr/share/icons/hicolor/32x32
-        /usr/share/icons/hicolor/32x32/apps
-        /usr/share/icons/hicolor/scalable
-        /usr/share/icons/hicolor/scalable/apps
-    )
-  endif()
+  #RPM
+  set(CPACK_RPM_PACKAGE_ARCHITECTURE "x86_64")
+  set(CPACK_RPM_PACKAGE_LICENSE "GPLv3")
+  set(CPACK_RPM_PACKAGE_AUTOREQ YES)
+  #set(CPACK_RPM_PACKAGE_REQUIRES "qt5-qtbase >= ${PLOGG_QT_VERSION}")
+  set(CPACK_RPM_PACKAGE_URL "https://github.com/elpiesor/plogg")
+  set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+      /usr/share/applications
+      /usr/share/icons
+      /usr/share/icons/hicolor
+      /usr/share/icons/hicolor/16x16
+      /usr/share/icons/hicolor/16x16/apps
+      /usr/share/icons/hicolor/32x32
+      /usr/share/icons/hicolor/32x32/apps
+      /usr/share/icons/hicolor/scalable
+      /usr/share/icons/hicolor/scalable/apps
+  )
   include(CPack)
 endif()
 
 # for IDE grouping
 add_custom_target(
   installation
-  SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/klogg.nsi
-          ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/plogg.desktop
-          ${CMAKE_CURRENT_SOURCE_DIR}/cmake/MacOSXBundleInfo.plist.in
+  SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/plogg.desktop
 )
 
 add_custom_target(
