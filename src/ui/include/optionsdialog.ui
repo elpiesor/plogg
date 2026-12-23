@@ -204,6 +204,25 @@
         </widget>
        </item>
        <item>
+        <widget class="QGroupBox" name="pluginsBox">
+         <property name="title">
+          <string>Plugin options</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_plugins">
+          <item>
+           <widget class="QCheckBox" name="pluginsEnabledCheckBox">
+            <property name="toolTip">
+             <string>Turn this off if a plugin causes trouble when klogg starts. The command line switch --no-plugins does the same for one run.</string>
+            </property>
+            <property name="text">
+             <string>Enable plugins (takes effect after restart)</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="versionCheckingBox">
          <property name="title">
           <string>Version checking options</string>

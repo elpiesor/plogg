@@ -589,3 +589,86 @@ SCENARIO( "Search in directory works in a klogg that has no files open", "[ui][p
     } ) );
     REQUIRE( current()->plugins().filter.path.isEmpty() );
 }
+
+SCENARIO( "A plugin file that starts with DISABLED is ignored", "[ui][python][disabled]" )
+{
+    QTemporaryDir dir;
+    REQUIRE( dir.isValid() );
+    REQUIRE( QDir( dir.path() ).mkpath( "config/klogg/plugins" ) );
+    auto write = [ & ]( const QString& name, const QByteArray& content ) {
+        QFile file( dir.filePath( "config/klogg/plugins/" + name ) );
+        REQUIRE( file.open( QIODevice::WriteOnly ) );
+        REQUIRE( file.write( content ) == content.size() );
+        return file.fileName();
+    };
+    const auto declare = []( const QByteArray& name ) {
+        return "PLUGIN_TYPE = \"filter\"\nPLUGIN_NAME = \"" + name + "\"\n";
+    };
+    // The word is not valid Python, which does not matter: a disabled script never runs.
+    const auto off = write( "off.py", "DISABLED\n" + declare( "Switched off" ) );
+    write( "off_with_reason.py", "DISABLED because it crashes\n" + declare( "Off with a reason" ) );
+    write( "off_with_bom.py", "\xEF\xBB\xBF" "DISABLED\n" + declare( "Off with a BOM" ) );
+    write( "on.py", declare( "Switched on" ) );
+    // Only the word at the very start counts.
+    write( "comment.py", "# DISABLED\n" + declare( "Commented" ) );
+    write( "later.py", declare( "Later" ) + "DISABLED = 1\n" );
+    write( "indented.py", " DISABLED\n" + declare( "Indented" ) );
+    write( "lookalike.py", "DISABLED_NOTE = 1\n" + declare( "Lookalike" ) );
+
+    const auto config = qgetenv( "XDG_CONFIG_HOME" );
+    qputenv( "XDG_CONFIG_HOME", dir.filePath( "config" ).toUtf8() );
+    QStringList names;
+    for ( const auto& plugin : PluginInfo::available() ) {
+        if ( plugin.path.startsWith( dir.path() ) )
+            names << plugin.name;
+    }
+    names.sort();
+    const auto direct = PluginInfo::read( off );
+    qputenv( "XDG_CONFIG_HOME", config );
+
+    REQUIRE( names == QStringList{ "Commented", "Indented", "Later", "Lookalike", "Switched on" } );
+    REQUIRE( direct.type == PluginInfo::Type::Invalid );
+}
+
+SCENARIO( "Plugins can be turned off for the whole program", "[ui][python][noplugins]" )
+{
+    struct TurnOn {
+        ~TurnOn() { PluginInfo::setEnabled( true ); }
+    } turnOn;
+    REQUIRE_FALSE( PluginInfo::available().isEmpty() );
+
+    PluginInfo::setEnabled( false );
+    REQUIRE_FALSE( PluginInfo::enabled() );
+    // Nothing is listed, so nothing is read from the plugin folder or run.
+    REQUIRE( PluginInfo::available().isEmpty() );
+
+    MainWindow window( WindowSession{ std::make_shared<Session>(), "No plugins", 0 } );
+    window.show();
+    auto* menu = window.findChild<QMenu*>( "pluginsMenu" );
+    auto* tabs = window.findChild<TabbedCrawlerWidget*>();
+    REQUIRE( menu );
+    REQUIRE( tabs );
+    QMetaObject::invokeMethod( menu, "aboutToShow" );
+    // One entry tells why the menu is empty. It cannot be chosen.
+    REQUIRE( menu->actions().size() == 1 );
+    REQUIRE( menu->actions().first()->text() == "Plugins are turned off" );
+    REQUIRE_FALSE( menu->actions().first()->isEnabled() );
+
+    QTemporaryFile file;
+    REQUIRE( file.open() );
+    file.write( "one\ntwo\n" );
+    file.close();
+    window.loadInitialFile( file.fileName(), false );
+    REQUIRE( waitUiState( [ & ] {
+        auto* crawler = qobject_cast<CrawlerWidget*>( tabs->currentWidget() );
+        return tabs->count() == 1 && crawler && !crawler->isLoading();
+    } ) );
+    auto* crawler = qobject_cast<CrawlerWidget*>( tabs->currentWidget() );
+    REQUIRE( crawler->plugins().main.path.isEmpty() );
+    REQUIRE( crawler->plugins().filter.path.isEmpty() );
+
+    // Turned on again, the same menu lists the plugins.
+    PluginInfo::setEnabled( true );
+    QMetaObject::invokeMethod( menu, "aboutToShow" );
+    REQUIRE( menu->actions().size() > 3 );
+}

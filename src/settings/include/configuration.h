@@ -149,6 +149,16 @@ class Configuration final : public Persistable<Configuration> {
         fastModificationDetection_ = fastDetection;
     }
 
+    // Turns the whole plugin system off. Read once at startup, see PluginInfo::setEnabled.
+    bool pluginsEnabled() const
+    {
+        return pluginsEnabled_;
+    }
+    void setPluginsEnabled( bool enabled )
+    {
+        pluginsEnabled_ = enabled;
+    }
+
     bool loadLastSession() const
     {
         return loadLastSession_;
@@ -552,6 +562,8 @@ class Configuration final : public Persistable<Configuration> {
     int pollIntervalMs_ = 2000;
 
     bool fastModificationDetection_ = false;
+
+    bool pluginsEnabled_ = true;
 
     bool loadLastSession_ = true;
     bool followFileOnLoad_ = false;

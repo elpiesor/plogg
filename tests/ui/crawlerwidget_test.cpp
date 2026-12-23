@@ -1081,3 +1081,30 @@ SCENARIO( "Search in directory results name the files and lines they came from",
         QFile( locked ).setPermissions( QFileDevice::ReadOwner | QFileDevice::WriteOwner );
     }
 }
+
+SCENARIO( "A saved session cannot bring back a plugin that is turned off", "[ui][python][noplugins]" )
+{
+    struct TurnOn {
+        ~TurnOn() { PluginInfo::setEnabled( true ); }
+    } turnOn;
+    const QString context = R"({"loaderPlugin":":/plugins/hex_view.numbered.py","filterPlugin":""})";
+
+    Session session;
+    auto restore = [ & ] {
+        // Like a restored tab: the view gets its data and its context before a file.
+        CrawlerWidget crawler;
+        auto data = std::make_shared<LogData>();
+        crawler.setData( data, data->getNewFilteredData() );
+        crawler.setQuickFindPattern( session.quickFindPattern() );
+        crawler.setSavedSearches( &session.savedSearches() );
+        crawler.setViewContext( context );
+        return crawler.plugins();
+    };
+    // The view context names a bundled plugin and is restored while plugins are on.
+    REQUIRE( restore().main.name == "Hex view" );
+
+    PluginInfo::setEnabled( false );
+    const auto plugins = restore();
+    REQUIRE( plugins.main.path.isEmpty() );
+    REQUIRE( plugins.filter.path.isEmpty() );
+}

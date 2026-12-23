@@ -346,6 +346,8 @@ void OptionsDialog::updateDialogFromConfig()
     pollIntervalLineEdit->setText( QString::number( config.pollIntervalMs() ) );
     allowFollowOnScrollCheckBox->setChecked( config.allowFollowOnScroll() );
 
+    pluginsEnabledCheckBox->setChecked( config.pluginsEnabled() );
+
     // Last session
     loadLastSessionCheckBox->setChecked( config.loadLastSession() );
     followFileOnLoadCheckBox->setChecked( config.followFileOnLoad() );
@@ -521,6 +523,7 @@ void OptionsDialog::updateConfigFromDialog()
     config.setFastModificationDetection( fastModificationDetectionCheckBox->isChecked() );
     config.setAllowFollowOnScroll( allowFollowOnScrollCheckBox->isChecked() );
 
+    config.setPluginsEnabled( pluginsEnabledCheckBox->isChecked() );
     config.setLoadLastSession( loadLastSessionCheckBox->isChecked() );
     config.setFollowFileOnLoad( followFileOnLoadCheckBox->isChecked() );
     config.setAllowMultipleWindows( multipleWindowsCheckBox->isChecked() );

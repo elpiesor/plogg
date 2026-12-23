@@ -58,6 +58,7 @@
 #include "configuration.h"
 #include "logger.h"
 #include "mainwindow.h"
+#include "pythonplugin.h"
 #include "styles.h"
 
 #include "cli.h"
@@ -128,12 +129,20 @@ int main( int argc, char* argv[] )
     MainWindow::installLanguage( config.language() );
     CliParameters parameters( app );
 
+    // Decided once, before any window exists, so that a faulty plugin cannot get in the way.
+    PluginInfo::setEnabled( config.pluginsEnabled() && !parameters.no_plugins );
+
     const auto logLevel
         = static_cast<logging::LogLevel>( std::max( parameters.log_level, config.loggingLevel() ) );
     logging::enableLogging( parameters.enable_logging || config.enableLogging(), logLevel );
     logging::enableFileLogging( parameters.log_to_file || config.enableLogging(), logLevel );
 
     app.initCrashHandler();
+
+    if ( !PluginInfo::enabled() ) {
+        LOG_INFO << "Plugins are turned off"
+                 << ( parameters.no_plugins ? " by --no-plugins" : " in the configuration" );
+    }
 
     auto maxConcurrency
         = tbb::global_control::active_value( tbb::global_control::max_allowed_parallelism );

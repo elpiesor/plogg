@@ -24,6 +24,11 @@ PluginInfo PluginInfo::read( const QString& script )
         return info;
 
     const auto header = QString::fromUtf8( file.read( 8192 ) );
+    // A script whose first characters are the word DISABLED is switched off. It stays an
+    // invalid plugin, so it is neither listed nor restored, and it is never run.
+    static const QRegularExpression disabled( QStringLiteral( R"re(^\x{FEFF}?DISABLED(?![A-Za-z0-9_]))re" ) );
+    if ( disabled.match( header ).hasMatch() )
+        return info;
     static const QRegularExpression declaration(
         QStringLiteral( R"re(^PLUGIN_(NAME|HINT|TYPE|RUNTIME|GUI|EDIT|SEARCH_OPTIONS|EVENTS|FIELD|STANDALONE|ROWS|ORDER|ENCODING|NO_MATCH_EXIT|SAVE|OFFSETS|EDIT_PROMPT)[ \t]*=[ \t]*(?:"([^"\\\r\n]*)"|'([^'\\\r\n]*)')[ \t]*(?:#.*)?\r?$)re" ),
         QRegularExpression::MultilineOption );
@@ -79,9 +84,25 @@ PluginInfo PluginInfo::read( const QString& script )
     return info;
 }
 
+namespace {
+bool pluginsEnabled = true;
+}
+
+bool PluginInfo::enabled()
+{
+    return pluginsEnabled;
+}
+
+void PluginInfo::setEnabled( bool enabled )
+{
+    pluginsEnabled = enabled;
+}
+
 QList<PluginInfo> PluginInfo::available()
 {
     QList<PluginInfo> plugins;
+    if ( !enabled() )
+        return plugins;
     for ( const auto& folder : { QDir( ":/plugins" ), QDir( directory() ) } ) {
         for ( const auto& file : folder.entryInfoList( { "*.py" }, QDir::Files | QDir::Readable ) ) {
             const auto info = read( file.absoluteFilePath() );

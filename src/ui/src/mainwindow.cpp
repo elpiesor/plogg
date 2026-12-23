@@ -914,6 +914,12 @@ void MainWindow::openWithPlugin( const PluginInfo& plugin )
 void MainWindow::updatePluginsMenu()
 {
     pluginsMenu->clear();
+    if ( !PluginInfo::enabled() ) {
+        auto* off = pluginsMenu->addAction( tr( "Plugins are turned off" ) );
+        off->setEnabled( false );
+        off->setToolTip( tr( "Start klogg without --no-plugins and turn on Enable plugins in Settings." ) );
+        return;
+    }
     auto* crawler = currentCrawlerWidget();
     const auto selected = crawler ? crawler->plugins() : initialPlugins_;
     for ( const auto& plugin : PluginInfo::available() ) {
@@ -960,6 +966,8 @@ void MainWindow::updatePluginsMenu()
 
 void MainWindow::applyPlugins( const PluginSelection& plugins )
 {
+    if ( !PluginInfo::enabled() )
+        return;
     auto* crawler = currentCrawlerWidget();
     if ( !crawler ) {
         initialPlugins_ = plugins;

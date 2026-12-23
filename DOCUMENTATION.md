@@ -324,19 +324,111 @@ its row in the upper pane. Matches spanning two rows show both rows.
   Offsets and lengths may be decimal or prefixed with `0x`. Omit the
   length to show everything from that offset to the end of the file.
 
+#### Turning plugins off
+
+If a plugin gets in the way, for example because *klogg* misbehaves or
+crashes when it starts, you can switch plugins off without uninstalling
+anything.
+
+**All plugins.** Any of these turns the plugin system off for the whole program:
+
+- Start *klogg* with `--no-plugins`. This affects that run only.
+- Clear **Enable plugins** in **Settings → General**. It applies after a restart.
+- Set `plugins.enabled=false` in the `[General]` section of `klogg.conf`. Edit
+  the file while *klogg* is not running.
+
+With plugins off, *klogg* does not read the plugin folder and does not start
+Python. The **Plugins** menu holds one disabled entry, "Plugins are turned off".
+Files open and search as usual. A saved session cannot bring a plugin back, and
+because the session is saved without it, that choice is forgotten. If another
+*klogg* is already running, start with `-m` so that `--no-plugins` is not
+passed on to it, or close the running one first.
+
+**One plugin.** Put the word `DISABLED` at the very start of its file, as its
+first characters. A byte order mark may come before it, and a note may follow
+on the same line:
+
+```python
+DISABLED because it crashes
+PLUGIN_TYPE = "filter"
+PLUGIN_NAME = "My plugin"
+```
+
+*klogg* then ignores the plugin: it is not listed, cannot be chosen and is not
+restored from a session. Only the beginning of the file is read, and the script
+is never run. The word is not valid Python, so running a disabled script by hand
+fails. Remove the word to use the plugin again. Only the exact word at the very
+start counts, not `# DISABLED`, a space before it, a later line, or a longer
+name such as `DISABLED_NOTE`.
+
+#### Requirements and platform support
+
+**Tested on Linux only.** The plugin system was written and tested on Linux
+Mint 22 (X11) with Qt 5.15.2 and Python 3.12. The automated tests ran with
+`-platform offscreen`. It has not been built or run on Windows or macOS, so
+everything below about those systems comes from reading the code, not from
+using it. Expect to find problems there and please report them.
+
+**Python**
+
+- Python 3.7 or later. This is the lowest version that understands the
+  `-X utf8` switch klogg passes. Only 3.12 has been tried.
+- klogg starts the first `python3` found on `PATH`. One-shot plugins also try
+  `python` on Windows. Server plugins and the helper commands (`--locate`,
+  `--edit-text` and `--edit-line`) start `python3` on every system, so
+  Windows needs a `python3` command on `PATH` as well.
+- `PATH` is the one of the process that started klogg. A file manager or
+  desktop launcher can give klogg a shorter `PATH` than your terminal has, so
+  a Python that works in a terminal may not be found. The plugin then fails to
+  start and klogg shows an error, for example "Python 3 was not found on PATH."
+- Scripts run in isolated mode (`python3 -I -X utf8`). Only the standard
+  library can be imported. Packages installed with `pip`, `PYTHON*`
+  environment variables and the folder of the script are ignored, so a plugin
+  must be a single self-contained file.
+- Tkinter is needed only for **JSON Explorer**. Some Linux distributions ship it
+  separately, for example as `python3-tk`.
+
+**Other programs**
+
+- **grep -C2** runs `grep` and needs one with `-C` context support.
+- **Open via SSH** runs the OpenSSH client `ssh` from `PATH`. Saving also needs
+  Python 3 on the remote host, as described above.
+- **grep -C2** and **Open via SSH** replace the Python process with the other
+  program (`os.execvp`), so that Stop ends both. This relies on POSIX behavior.
+- The other bundled plugins need nothing besides Python. **JSON Explorer**
+  also needs Tkinter.
+
+**Folders**
+
+| What | Where |
+| --- | --- |
+| Bundled plugins | Inside the klogg program, no files to install. |
+| Your plugins | `<config>/klogg/plugins/`, where `<config>` is Qt's generic configuration folder: `~/.config` or `$XDG_CONFIG_HOME` on Linux, `%LOCALAPPDATA%` on Windows and `~/Library/Preferences` on macOS. |
+| Plugin output | Temporary files in the system temporary folder (`/tmp` on Linux, `%TEMP%` on Windows). They are removed automatically. |
+| Downloaded and placeholder documents | A `klogg_temp_*` folder in the system temporary folder, removed when klogg exits. |
+
+The portable build keeps its settings next to the program, but it reads your
+plugins from the same plugin folder as the normal build.
+
+The **Folder** box of **Search in directory** takes an absolute path, a path
+relative to the folder of the open file, or a path starting with `~`. In an
+empty klogg it starts in your home folder. Paths in `openFile` commands may be
+absolute or relative to the folder of the original file.
+
 #### Installing and writing plugins
 
-Plugins require Python 3.7 or later on PATH as `python3` (or `python` on
-Windows). Only **grep -C2** also requires `grep` with context support.
+See [Requirements and platform support](#Requirements-and-platform-support)
+for the Python version, the folders klogg uses and what has been tested.
 Plugin filters search the whole input. Native search limits,
 options and automatic refresh do not apply. The result appears after the
 plugin exits and klogg indexes its temporary output file. Line numbers
 refer to the output, which may contain entirely new text. Use Stop to
 cancel a running filter.
 
-To add a plugin on Linux, save a trusted `.py` file in
-`~/.config/klogg/plugins/` (or `$XDG_CONFIG_HOME/klogg/plugins/`).
-Create the directory if needed. Scripts run with your user permissions.
+To add a plugin, save a trusted `.py` file in the plugin folder, which is
+`~/.config/klogg/plugins/` on Linux (or `$XDG_CONFIG_HOME/klogg/plugins/`).
+Create the folder if needed. Scripts run with your user permissions. Other
+systems use a different folder; see the requirements below.
 
 Opening **Plugins** reads metadata without running scripts. Each script
 must declare a literal `PLUGIN_TYPE` or it is omitted from the menu.
@@ -370,19 +462,134 @@ plugins use only these, so a script of your own can do the same.
 | `PLUGIN_SAVE = "patch"` | An open plugin that can write an edit back with `--save`. |
 | `PLUGIN_OFFSETS = "source"` | Go to offset counts bytes of the original file. The script answers `--locate`. |
 | `PLUGIN_EDIT_PROMPT = "plugin"` | The script answers `--edit-text` with the text to edit. |
+| `PLUGIN_RUNTIME = "server"` | Keep one Python process running for the tab and talk to it in JSON lines. See [Server plugins](#Server-plugins). |
+| `PLUGIN_GUI = "My explorer"` | Add this action to the Plugins menu of a server filter. It sends the plugin a `gui` command. |
+| `PLUGIN_EDIT = "line"` | The rows of a main view plugin can be edited. The script answers `--edit-line`. |
+| `PLUGIN_SEARCH_OPTIONS = "case regex"` | Show the Match case and Use regex buttons and pass their state to the plugin. |
 
-`--locate`, `--edit-text` and `--edit-line` run the script once with a JSON
-object on standard input and print a JSON object, or `{"error":"reason"}`.
-`--locate` receives `input` and `offset` and returns the zero-based `line`,
-the `column` and the `width` to select. `--edit-text` receives the rendered
-row as `before` and returns the `text` to edit and a `label` to show.
+#### Plugin API
 
-To link output rows to the original log, name your script `*.numbered.py`
-and prefix each linked row with its one-based source line number followed
-by `:` or `-`, as in `grep -n`. klogg hides the prefix and uses it for
-navigation. Rows without a prefix and ordinary `.py` output are unlinked.
-For example, save this as `matches.numbered.py` for clickable literal
-matches in a UTF-8 log.
+There is no *klogg* module to import. A plugin is one self-contained script,
+and its API has three parts: the **declarations** at the top of the file
+(described above), the **command line and standard streams** the script is
+started with, and the **JSON messages** it exchanges with *klogg*. Scripts run
+as `python3 -I -X utf8`, so only the standard library is available.
+
+A plugin is one of two kinds:
+
+| Kind | Declared as | klogg runs it | Use it when |
+| --- | --- | --- | --- |
+| One-shot | the default | once for every conversion or search, then it exits | The result depends only on the input file and the query. |
+| Server | `PLUGIN_RUNTIME = "server"` | once per tab, and it keeps running | The plugin keeps state, shows a window, or sends commands to *klogg*. |
+
+Plugins of type `open` and the helper commands below are always one-shot.
+
+##### One-shot plugins
+
+*klogg* runs `python3 -I -X utf8 script QUERY INPUT MODE`.
+
+| What | Content |
+| --- | --- |
+| `sys.argv[1]` | The query exactly as typed. Empty in `main` mode. |
+| `sys.argv[2]` | The path of the input file. |
+| `sys.argv[3]` | `main` to convert the file for the main view, or `filter` to search it. |
+| `--match-case`, `--regex` | Added after the mode when the plugin declares `PLUGIN_SEARCH_OPTIONS = "case regex"` and the buttons are checked. |
+| Standard input | The bytes of the input file. Read `sys.stdin.buffer` for other encodings. |
+| Standard output | The rows, one per line, in UTF-8. With `PLUGIN_ENCODING = "source"` they keep the encoding of the source. |
+| Exit status | `0` means success, including no rows. Anything else is a failure, and the text the plugin wrote to standard error is shown. With `PLUGIN_NO_MATCH_EXIT`, that status and an empty standard error mean no matches. |
+
+A filter is not started for an empty query. It sees the file shown in the main
+view, which holds the converted rows when a main view plugin converted the file.
+A plugin of type `both`, or one that declares `PLUGIN_EVENTS`, gets the original
+file instead. *klogg* reads the output after the plugin exits. **Stop** ends
+the process.
+
+A plugin of type `open` runs as `python3 -I -X utf8 -c SCRIPT URL`. The URL that
+the user typed is `sys.argv[1]`. Write the bytes of the file to standard
+output and exit with `0`. *klogg* opens them as a temporary copy. On failure,
+write the reason to standard error and exit with a nonzero status.
+
+##### Server plugins
+
+*klogg* starts `python3 -I -u -X utf8 script` when a tab first needs the plugin
+and keeps it running. It sends **commands**, one JSON object per line, on
+standard input. The plugin sends **replies**, one JSON object per line, on
+standard output and flushes after each. A server plugin is a loop:
+
+```python
+import json
+import sys
+
+for line in sys.stdin:
+    command = json.loads(line)
+    if command["mode"] == "filter":
+        ...
+```
+
+- Commands arrive one at a time. Do not start the next job before you reply.
+- Use standard output only for replies. Any other line ends the running request
+  with "Invalid plugin response." Print diagnostics to standard error. If the
+  process exits during a request, the end of its standard error is shown.
+- **Stop** ends the process. The next request starts a new one with an empty
+  state. Closing the tab ends it too. A changed script is used from the next start.
+
+Commands that *klogg* sends. Every command has a `mode`:
+
+| `mode` | Sent when | Other fields | Reply |
+| --- | --- | --- | --- |
+| `main` | A main view plugin converts a file. | `input`, the file. `pattern`, empty. `output`, the file to write the rows to. | `ok` or `error` |
+| `filter` | The user starts a search. | `input`, `pattern` and `output`. `field` with `PLUGIN_FIELD`. `matchCase` and `regex`, both booleans, with `PLUGIN_SEARCH_OPTIONS`. | `ok` or `error` |
+| `gui` | The user chooses the `PLUGIN_GUI` action. | `input`. `line`, the zero-based source line of the current row. | none |
+| `activate` | The user double-clicks a result row, with `PLUGIN_EVENTS = "activate"`. | `input`, the original file. `pattern`, the query. `row`, zero-based. `text`, the row as shown. | none, or any message below |
+
+For `main` and `filter`, write the rows to `output`, close it, and only then reply.
+Messages that the plugin sends:
+
+| Message | Meaning |
+| --- | --- |
+| `{"ok":true}` | The `main` or `filter` request succeeded. Never send it for `gui` or `activate`. |
+| `{"error":"text"}` | The request failed. *klogg* shows the text. |
+| `{"query":"text"}` | A filter plugin asks *klogg* to put the text in the search box and search. Ignored while a request runs. |
+| `{"selectLine":2}` | A main view plugin asks *klogg* to select a row of the main view. The number is zero-based. Out of range rows are ignored. |
+| `{"openFile":"/path/to/file","line":41}` | A filter plugin asks the main window to show a line of a file. The line is zero-based, and a relative path refers to the folder of the original file. The file opens in a tab next to the current one, with no plugins and the line selected. If it is already open, *klogg* switches to its tab. A file shown through a converting plugin is only brought to the front. A path that is not an existing file is ignored. |
+
+##### Helper commands
+
+These run the script once with the flag as `sys.argv[1]`, a JSON object on
+standard input and a JSON object on standard output. To report a problem, answer
+`{"error":"reason"}` or exit with a nonzero status.
+
+| Flag | Declared with | klogg sends | The plugin answers |
+| --- | --- | --- | --- |
+| `--locate` | `PLUGIN_OFFSETS = "source"` | `input`, the original file. `offset`, a byte offset as a decimal string. | `line`, the zero-based row of the main view. `column` and `width`, the range to select. |
+| `--edit-text` | `PLUGIN_EDIT_PROMPT = "plugin"` | `before`, the rendered row. | `text`, the text to edit. `label`, a note shown above it. |
+| `--edit-line` | `PLUGIN_EDIT = "line"` | `input`, the source path. `line`, zero-based, as a decimal string. `before`, the rendered row. `after`, the edited text. | `offset`, a decimal byte offset. `before` and `after`, nonempty hexadecimal byte strings. |
+| `--save` | `PLUGIN_SAVE = "patch"` on an `open` plugin | Arguments `URL --save PATH`. `offset` as a decimal string, `length`, the number of bytes replaced, and `after`, in hexadecimal. | Print `saved` and exit with `0` within a minute. |
+
+For `--edit-line`, read the file without changing it. *klogg* checks that the
+bytes of `before` are in the file, asks for confirmation and applies the patch.
+For `--save`, `PATH` is the local copy as it was before the patch, so the
+plugin can check that the remote file still matches it. See `plugins/hex_view.numbered.py`
+and `plugins/ssh_open.py`.
+
+##### Rows of a filter
+
+By default the rows a filter writes are plain text, not linked to the source.
+`PLUGIN_ROWS` links them:
+
+| Declaration | A row looks like | Effect |
+| --- | --- | --- |
+| none | `any text` | The row is shown as it is. |
+| `PLUGIN_ROWS = "numbered"`, or a file named `*.numbered.py` | `12:text` or `12-text` | The prefix is the one-based source line followed by `:` or `-`, as in `grep -n`. *klogg* hides it and uses it to jump to the line and to mark it. |
+| `PLUGIN_ROWS = "spans"` | `12[3:4,10:2]:text` | As above, and each `start:length` pair is highlighted. Both count UTF-16 code units of the source line. |
+
+Declare `PLUGIN_ORDER = "ascending"` when the source line numbers never
+decrease. Rows without a prefix stay unlinked.
+
+##### Examples
+
+Save this as `matches.numbered.py` in the plugin folder for clickable literal
+matches in a UTF-8 log. It is a one-shot plugin.
 
 ```python
 import sys
@@ -396,53 +603,74 @@ for number, line in enumerate(sys.stdin, 1):
         print(f"{number}:{line}", end="")
 ```
 
-A main or filter plugin can declare `PLUGIN_RUNTIME = "server"` to keep
-Python running for the tab. Read one UTF-8 JSON object per line from stdin.
-Commands include `mode` (`main`, `filter`, or `gui`), `input` and `pattern`.
-For main and filter commands, write UTF-8 rows to the provided `output` path,
-close it, then print and flush one line containing `{"ok":true}` or
-`{"error":"message"}`. Keep diagnostic output on stderr. Stop terminates
-an active server request. A later request starts a fresh process.
+This server plugin, `find_in_folder.py`, searches the files of a folder. The
+**Folder** box comes from `PLUGIN_FIELD`. Double-clicking a row opens that file
+at that line in a new tab. It works with no file open because of
+`PLUGIN_STANDALONE`. `plugins/search_in_directory.py` is a fuller version
+with options, binary files and error messages.
 
-Set `PLUGIN_GUI = "My explorer"` on a server filter to add a menu action.
-A GUI command includes the zero-based selected source `line`. Keep reading
-commands while the window is open. Emit `{"query":"..."}` to invoke a search.
-A main view plugin can emit `{"selectLine":2}` to select the third formatted line (zero-based).
-See `plugins/json_view.numbered.py` for the event loop.
+```python
+import json
+import os
+import sys
 
-An editable main view plugin declares `PLUGIN_EDIT = "line"`. klogg starts
-a separate process with `--edit-line` and sends a JSON object on stdin with
-`input` (source path), `line` (zero-based decimal string), `before` (rendered
-line) and `after` (edited text). Read the file without modifying it.
-Return a JSON object such as `{"offset":"32","before":"41","after":"42"}`
-with a decimal byte offset and two nonempty hexadecimal byte strings, or
-return `{"error":"reason"}`. klogg verifies the original bytes and asks for
-confirmation before applying the patch.
+PLUGIN_TYPE = "filter"
+PLUGIN_NAME = "Find in folder"
+PLUGIN_HINT = "Text to find. Double-click a row to open it."
+PLUGIN_RUNTIME = "server"
+PLUGIN_EVENTS = "activate"
+PLUGIN_STANDALONE = "yes"
+PLUGIN_FIELD = "Folder (empty: the folder of this file)"
 
-A server plugin can ask the main window to show a line of a file by emitting
-`{"openFile":"/path/to/file","line":41}`. The line is zero-based, and a
-relative path refers to the folder of the original file. klogg opens the file
-in a tab next to the current one, or switches to its tab when it is already
-open, and selects the line. A filter that declares `PLUGIN_EVENTS = "activate"`
-receives `{"mode":"activate","row":3,"text":"...","pattern":"..."}` when the
-user double-clicks result row 3 (zero-based, `text` is the row as displayed)
-and can answer with any of these commands. If the filter also declares
-`PLUGIN_SEARCH_OPTIONS = "case regex"`, its `filter` commands carry the
-booleans `matchCase` and `regex`. See `plugins/search_in_directory.py`.
+hits = []  # (path, zero-based line) for each row of the last result
 
-One-shot filters can declare `PLUGIN_SEARCH_OPTIONS = "case regex"` to show
-both search controls. klogg appends `--match-case` and `--regex` after the
-mode argument for the options checked when the search starts.
 
-For one-shot filters, klogg runs each custom script with `python3 -I -X utf8`. The unmodified
-search text is one argument (`sys.argv[1]`) and the file path is the next
-(`sys.argv[2]`). The third argument (`sys.argv[3]`) is `main` or `filter`.
-In `main` mode the query is empty. Write plain rows without navigation
-prefixes. Standard input contains the bytes of the input file, accessible
-through `sys.stdin.buffer` for other encodings. Write UTF-8 text to standard
-output and exit with code 0, including for no matches. On failure, write a
-message to standard error and exit with a nonzero code. When calling another
-program, pass arguments as a list and keep the shell disabled.
+def reply(**fields):
+    print(json.dumps(fields), flush=True)
+
+
+def search(command):
+    folder = os.path.expanduser(command.get("field") or os.path.dirname(command["input"]))
+    hits.clear()
+    with open(command["output"], "w", encoding="utf-8", newline="\n") as out:
+        for root, _, names in os.walk(folder):
+            for name in sorted(names):
+                path = os.path.join(root, name)
+                if path == command["output"]:
+                    continue
+                try:
+                    with open(path, encoding="utf-8", errors="replace") as source:
+                        for number, line in enumerate(source):
+                            if command["pattern"] in line:
+                                hits.append((path, number))
+                                out.write(f"{os.path.relpath(path, folder)}:{number + 1}:{line.rstrip()}\n")
+                except OSError:
+                    pass
+
+
+for text in sys.stdin:
+    command = json.loads(text)
+    if command["mode"] == "filter":
+        try:
+            search(command)
+        except OSError as error:
+            reply(error=str(error))
+        else:
+            reply(ok=True)
+    elif command["mode"] == "activate" and command["row"] < len(hits):
+        path, number = hits[command["row"]]
+        reply(openFile=path, line=number)
+```
+
+To try a plugin, save it in the plugin folder and open the **Plugins** menu.
+The menu reads the folder each time it opens, so there is no need to restart
+*klogg*. A running server keeps the old code until it is stopped. Errors show in
+the message area under the search bar. A few habits keep plugins safe:
+
+- Declare the metadata as plain string literals on their own lines.
+- Never run a shell. When calling another program, pass the arguments as a list.
+- Read and write large files in a stream, not all at once.
+- Write diagnostics to standard error, and keep standard output for the protocol.
 
 ### Using highlighters
 
@@ -588,6 +816,13 @@ once per week.
 
 Stable builds will check if a new stable version is available and pop a dialogue about it.
 Testing builds will check for new testing versions.
+
+#### Plugin options
+
+**Enable plugins** turns the whole plugin system on or off. It is read when
+*klogg* starts, so a change applies after a restart. The setting is stored as
+`plugins.enabled` in the `[General]` section of `klogg.conf`. See
+[Turning plugins off](#Turning-plugins-off).
 
 ### View
 
@@ -763,4 +998,9 @@ Holding `Shift` while scrolling will scroll faster.
 |-l,--log           |save the log to a file                                    |
 |-f,--follow        |follow initial opened files                               |
 |-d,--debug         |output more debug (include multiple times for more verbosity e.g. -dddd) |
+|--no-plugins       |turn off the plugin system for this run, whatever the configuration says |
+
+`--no-plugins` applies to the *klogg* process that it starts. If another *klogg* is
+already running and `-m` is not given, the files are passed to that process and
+the switch has no effect. See [Turning plugins off](#Turning-plugins-off).
 

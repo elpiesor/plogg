@@ -199,6 +199,9 @@ void Configuration::retrieveFromStorage( QSettings& settings )
               .value( "filewatch.allowFollowOnScroll", DefaultConfiguration.allowFollowOnScroll_ )
               .toBool();
 
+    pluginsEnabled_
+        = settings.value( "plugins.enabled", DefaultConfiguration.pluginsEnabled_ ).toBool();
+
     loadLastSession_
         = settings.value( "session.loadLast", DefaultConfiguration.loadLastSession_ ).toBool();
     allowMultipleWindows_
@@ -380,6 +383,8 @@ void Configuration::saveToStorage( QSettings& settings ) const
     settings.setValue( "filewatch.pollingIntervalMs", pollIntervalMs_ );
     settings.setValue( "filewatch.fastModificationDetection", fastModificationDetection_ );
     settings.setValue( "filewatch.allowFollowOnScroll", allowFollowOnScroll_ );
+
+    settings.setValue( "plugins.enabled", pluginsEnabled_ );
 
     settings.setValue( "session.loadLast", loadLastSession_ );
     settings.setValue( "session.multipleWindows", allowMultipleWindows_ );

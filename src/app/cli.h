@@ -38,6 +38,7 @@ struct CliParameters {
     bool multi_instance = false;
     bool log_to_file = false;
     bool follow_file = false;
+    bool no_plugins = false;
 
     bool enable_logging = false;
     int log_level = 3;
@@ -79,6 +80,9 @@ struct CliParameters {
                                                              << "follow",
                                                "follow initial opened files" );
 
+        const QCommandLineOption noPluginsOption(
+            "no-plugins", "turn off the plugin system, whatever the configuration says" );
+
         const QCommandLineOption patternOption( QStringList() << "e"
                                                               << "pattern",
                                                 "pattern to search for", "pattern" );
@@ -100,6 +104,7 @@ struct CliParameters {
             parser.addOption( newSessionOption );
             parser.addOption( logToFileOption );
             parser.addOption( followOption );
+            parser.addOption( noPluginsOption );
             parser.addOption( windowWidthOption );
             parser.addOption( windowHeightOption );
         }
@@ -132,6 +137,8 @@ struct CliParameters {
             if ( parser.isSet( loadSessionOption ) ) {
                 load_session = true;
             }
+
+            no_plugins = parser.isSet( noPluginsOption );
 
             if ( parser.isSet( newSessionOption ) ) {
                 new_session = true;

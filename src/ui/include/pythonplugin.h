@@ -67,7 +67,11 @@ struct PluginInfo {
 
     static QString directory();
     static PluginInfo read( const QString& script );
+    // With plugins turned off no plugin is listed, so none is read, restored or run.
     static QList<PluginInfo> available();
+    // Called once at startup from the configuration and the --no-plugins switch.
+    static bool enabled();
+    static void setEnabled( bool enabled );
 };
 
 struct PluginSelection {
