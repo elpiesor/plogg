@@ -42,6 +42,7 @@
 #include <memory>
 
 #include <QDialog>
+#include <QPushButton>
 
 #include "highlighterset.h"
 #include "highlightersetedit.h"
@@ -75,12 +76,24 @@ class HighlightersDialog : public QDialog, public Ui::HighlightersDialog {
     void exportHighlighters();
     void importHighlighters();
 
+    // Adds a color label to the configuration and a row for it to the dialog.
+    void addColorLabel();
+    // Removes the last color label, but never one of the default ones.
+    void removeLastColorLabelRow();
+
   private:
+    // Makes the row with the name and colors of the color label with the given index.
+    void addColorLabelRow( int index );
+    void updateColorLabelButtons();
+
     void populateHighlighterList();
     void setCurrentRow( int row );
 
   private:
     HighlighterSetEdit* highlighterSetEdit_;
+
+    QPushButton* addColorLabelButton_;
+    QPushButton* removeColorLabelButton_;
 
     // Temporary HighlighterSetCollection modified by the dialog
     // it is copied from the one in Config()

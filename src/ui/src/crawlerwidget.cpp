@@ -1152,6 +1152,18 @@ void CrawlerWidget::applyConfiguration()
         fv->updateFont( font );
     }
 
+    // The number of color labels can be changed in the highlighters dialog.
+    const auto colorLabels = colorLabelsManager_.colorLabels();
+    logMainView_->setQuickHighlighters( colorLabels );
+    if ( pluginView_ ) {
+        pluginView_->setQuickHighlighters( colorLabels );
+    }
+    for ( auto i = 0; i < tabbedFilteredView_->count(); ++i ) {
+        if ( auto fv = qobject_cast<FilteredView*>( tabbedFilteredView_->widget( i ) ) ) {
+            fv->setQuickHighlighters( colorLabels );
+        }
+    }
+
     // Update the SearchLine (history)
     updateSearchCombo();
 

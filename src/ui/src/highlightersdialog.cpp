@@ -39,6 +39,8 @@
 #include <QFileDialog>
 #include <QTimer>
 
+#include <QHBoxLayout>
+
 #include <qcheckbox.h>
 #include <qcolor.h>
 #include <qlineedit.h>
@@ -118,70 +120,132 @@ HighlightersDialog::HighlightersDialog( QWidget* parent )
     quickHighlightLayout->addWidget( colorLabelsBackColor, 0, 2, Qt::AlignCenter );
     quickHighlightLayout->addWidget( colorLabelsCycle, 0, 3, Qt::AlignCenter );
 
-    const auto quickHighlighters = highlighterSetCollection_.quickHighlighters();
-    for ( int i = 0; i < quickHighlighters.size(); ++i ) {
-        const auto row = i + 1;
-        auto nameEdit = new QLineEdit( quickHighlighters[ i ].name );
-        auto foreButton = new QPushButton;
-        auto backButton = new QPushButton;
-        auto cycleCheckbox = new QCheckBox;
+    addColorLabelButton_ = new QPushButton( tr( "Add color label" ) );
+    removeColorLabelButton_ = new QPushButton( tr( "Remove last color label" ) );
+    removeColorLabelButton_->setToolTip(
+        tr( "Only the labels that were added can be removed" ) );
+    connect( addColorLabelButton_, &QPushButton::clicked, this, &HighlightersDialog::addColorLabel );
+    connect( removeColorLabelButton_, &QPushButton::clicked, this,
+             &HighlightersDialog::removeLastColorLabelRow );
 
-        HighlighterEdit::updateIcon( foreButton, quickHighlighters[ i ].color.foreColor );
-        HighlighterEdit::updateIcon( backButton, quickHighlighters[ i ].color.backColor );
-        cycleCheckbox->setChecked( quickHighlighters[ i ].useInCycle );
+    auto* colorLabelButtonsLayout = new QHBoxLayout;
+    colorLabelButtonsLayout->addWidget( addColorLabelButton_ );
+    colorLabelButtonsLayout->addWidget( removeColorLabelButton_ );
+    colorLabelButtonsLayout->addStretch();
+    // Between the grid of the labels and the spacer under it.
+    verticalLayout_4->insertLayout( 1, colorLabelButtonsLayout );
 
-        connect( nameEdit, &QLineEdit::textChanged, nameEdit,
-                 [ this, index = i ]( const QString& newName ) {
-                     auto highlighters = highlighterSetCollection_.quickHighlighters();
-                     if ( !newName.isEmpty() ) {
-                         highlighters[ index ].name = newName;
-                         highlighterSetCollection_.setQuickHighlighters( highlighters );
-                     }
-                 } );
-
-        connect( foreButton, &QPushButton::clicked, foreButton, [ foreButton, this, index = i ]() {
-            auto highlighters = highlighterSetCollection_.quickHighlighters();
-            QColor newColor;
-            if ( HighlighterEdit::showColorPicker( highlighters[ index ].color.foreColor,
-                                                   newColor ) ) {
-                highlighters[ index ].color.foreColor = newColor;
-                highlighterSetCollection_.setQuickHighlighters( highlighters );
-                HighlighterEdit::updateIcon( foreButton, newColor );
-            }
-        } );
-
-        connect( backButton, &QPushButton::clicked, backButton, [ backButton, this, index = i ]() {
-            auto highlighters = highlighterSetCollection_.quickHighlighters();
-            QColor newColor;
-            if ( HighlighterEdit::showColorPicker( highlighters[ index ].color.backColor,
-                                                   newColor ) ) {
-                highlighters[ index ].color.backColor = newColor;
-                highlighterSetCollection_.setQuickHighlighters( highlighters );
-                HighlighterEdit::updateIcon( backButton, newColor );
-            }
-        } );
-
-        connect( cycleCheckbox, &QCheckBox::clicked, cycleCheckbox,
-                 [ this, index = i ]( bool isChecked ) {
-                     auto highlighters = highlighterSetCollection_.quickHighlighters();
-                     highlighters[ index ].useInCycle = isChecked;
-                     highlighterSetCollection_.setQuickHighlighters( highlighters );
-                 } );
-
-        quickHighlightLayout->addWidget( nameEdit, row, 0 );
-        quickHighlightLayout->addWidget( foreButton, row, 1 );
-        quickHighlightLayout->addWidget( backButton, row, 2 );
-        quickHighlightLayout->addWidget( cycleCheckbox, row, 3, Qt::AlignCenter );
+    const auto quickHighlightersCount = static_cast<int>( highlighterSetCollection_.quickHighlighters().size() );
+    for ( int i = 0; i < quickHighlightersCount; ++i ) {
+        addColorLabelRow( i );
     }
+    updateColorLabelButtons();
 
     dispatchToMainThread( [ this ] {
         IconLoader iconLoader( this );
 
         addHighlighterButton->setIcon( iconLoader.load( "icons8-plus-16" ) );
+        addColorLabelButton_->setIcon( iconLoader.load( "icons8-plus-16" ) );
+        removeColorLabelButton_->setIcon( iconLoader.load( "icons8-minus-16" ) );
         removeHighlighterButton->setIcon( iconLoader.load( "icons8-minus-16" ) );
         upHighlighterButton->setIcon( iconLoader.load( "icons8-up-16" ) );
         downHighlighterButton->setIcon( iconLoader.load( "icons8-down-arrow-16" ) );
     } );
+}
+
+void HighlightersDialog::addColorLabelRow( int i )
+{
+    const auto row = i + 1;
+    const auto quickHighlighter = highlighterSetCollection_.quickHighlighters().at( i );
+    auto nameEdit = new QLineEdit( quickHighlighter.name );
+    auto foreButton = new QPushButton;
+    auto backButton = new QPushButton;
+    auto cycleCheckbox = new QCheckBox;
+
+    HighlighterEdit::updateIcon( foreButton, quickHighlighter.color.foreColor );
+    HighlighterEdit::updateIcon( backButton, quickHighlighter.color.backColor );
+    cycleCheckbox->setChecked( quickHighlighter.useInCycle );
+
+    connect( nameEdit, &QLineEdit::textChanged, nameEdit,
+             [ this, index = i ]( const QString& newName ) {
+                 auto highlighters = highlighterSetCollection_.quickHighlighters();
+                 if ( !newName.isEmpty() ) {
+                     highlighters[ index ].name = newName;
+                     highlighterSetCollection_.setQuickHighlighters( highlighters );
+                 }
+             } );
+
+    connect( foreButton, &QPushButton::clicked, foreButton, [ foreButton, this, index = i ]() {
+        auto highlighters = highlighterSetCollection_.quickHighlighters();
+        QColor newColor;
+        if ( HighlighterEdit::showColorPicker( highlighters[ index ].color.foreColor,
+                                               newColor ) ) {
+            highlighters[ index ].color.foreColor = newColor;
+            highlighterSetCollection_.setQuickHighlighters( highlighters );
+            HighlighterEdit::updateIcon( foreButton, newColor );
+        }
+    } );
+
+    connect( backButton, &QPushButton::clicked, backButton, [ backButton, this, index = i ]() {
+        auto highlighters = highlighterSetCollection_.quickHighlighters();
+        QColor newColor;
+        if ( HighlighterEdit::showColorPicker( highlighters[ index ].color.backColor,
+                                               newColor ) ) {
+            highlighters[ index ].color.backColor = newColor;
+            highlighterSetCollection_.setQuickHighlighters( highlighters );
+            HighlighterEdit::updateIcon( backButton, newColor );
+        }
+    } );
+
+    connect( cycleCheckbox, &QCheckBox::clicked, cycleCheckbox,
+             [ this, index = i ]( bool isChecked ) {
+                 auto highlighters = highlighterSetCollection_.quickHighlighters();
+                 highlighters[ index ].useInCycle = isChecked;
+                 highlighterSetCollection_.setQuickHighlighters( highlighters );
+             } );
+
+    quickHighlightLayout->addWidget( nameEdit, row, 0 );
+    quickHighlightLayout->addWidget( foreButton, row, 1 );
+    quickHighlightLayout->addWidget( backButton, row, 2 );
+    quickHighlightLayout->addWidget( cycleCheckbox, row, 3, Qt::AlignCenter );
+}
+
+void HighlightersDialog::removeLastColorLabelRow()
+{
+    auto highlighters = highlighterSetCollection_.quickHighlighters();
+    if ( highlighters.size() <= HighlighterSetCollection::MinimumQuickHighlighters ) {
+        return;
+    }
+
+    // The row of the last label, the first row is the header.
+    const auto row = static_cast<int>( highlighters.size() );
+    for ( auto column = 0; column < quickHighlightLayout->columnCount(); ++column ) {
+        if ( auto* item = quickHighlightLayout->itemAtPosition( row, column ) ) {
+            if ( auto* widget = item->widget() ) {
+                quickHighlightLayout->removeWidget( widget );
+                widget->deleteLater();
+            }
+        }
+    }
+
+    highlighters.removeLast();
+    highlighterSetCollection_.setQuickHighlighters( highlighters );
+    updateColorLabelButtons();
+}
+
+void HighlightersDialog::addColorLabel()
+{
+    auto highlighters = highlighterSetCollection_.quickHighlighters();
+    highlighters.append( HighlighterSetCollection::makeQuickHighlighter( highlighters.size() ) );
+    highlighterSetCollection_.setQuickHighlighters( highlighters );
+    addColorLabelRow( static_cast<int>( highlighters.size() ) - 1 );
+    updateColorLabelButtons();
+}
+
+void HighlightersDialog::updateColorLabelButtons()
+{
+    removeColorLabelButton_->setEnabled( highlighterSetCollection_.quickHighlighters().size()
+                                         > HighlighterSetCollection::MinimumQuickHighlighters );
 }
 
 //

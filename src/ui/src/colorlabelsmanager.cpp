@@ -22,13 +22,27 @@
 #include <algorithm>
 #include <vector>
 
+void ColorLabelsManager::resizeToConfiguration() const
+{
+    const auto configured = HighlighterSetCollection::get().quickHighlighters().size();
+    const auto wanted = static_cast<size_t>(
+        std::max( configured, HighlighterSetCollection::MinimumQuickHighlighters ) );
+
+    // Words of the labels that were removed from the configuration are dropped.
+    if ( quickHighlighters_.size() != wanted ) {
+        quickHighlighters_.resize( wanted );
+    }
+}
+
 ColorLabelsManager::QuickHighlightersCollection ColorLabelsManager::colorLabels() const
 {
+    resizeToConfiguration();
     return quickHighlighters_;
 }
 
 ColorLabelsManager::QuickHighlightersCollection ColorLabelsManager::clear()
 {
+    resizeToConfiguration();
     for ( auto& quickHighlighters : quickHighlighters_ ) {
         quickHighlighters.clear();
     }
@@ -46,6 +60,8 @@ ColorLabelsManager::setColorLabel( size_t label, const QString& text )
 ColorLabelsManager::QuickHighlightersCollection
 ColorLabelsManager::setNextColorLabel( const QString& text )
 {
+    resizeToConfiguration();
+
     const auto& quickHighlightersConfiguration
         = HighlighterSetCollection::get().quickHighlighters();
 
@@ -79,6 +95,12 @@ ColorLabelsManager::setNextColorLabel( const QString& text )
 ColorLabelsManager::QuickHighlightersCollection
 ColorLabelsManager::updateColorLabel( size_t label, const QString& text, bool replaceCurrent )
 {
+    resizeToConfiguration();
+
+    if ( label >= quickHighlighters_.size() ) {
+        return quickHighlighters_;
+    }
+
     auto wasHighlightedAnyLabel = false;
     auto wasHighlightedOtherLabel = false;
 

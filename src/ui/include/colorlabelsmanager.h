@@ -41,7 +41,10 @@ class ColorLabelsManager {
     QuickHighlightersCollection updateColorLabel( size_t label, const QString& text,
                                                   bool replaceCurrent );
 
-    QuickHighlightersCollection quickHighlighters_ = QuickHighlightersCollection{9};
+    // There is one slot for each configured color label, and never less than the default ones.
+    void resizeToConfiguration() const;
+
+    mutable QuickHighlightersCollection quickHighlighters_ = QuickHighlightersCollection{9};
     std::optional<size_t> currentLabel_;
 };
 

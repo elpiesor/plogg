@@ -191,8 +191,14 @@ class HighlighterSetCollection final : public Persistable<HighlighterSetCollecti
     void deactivateSet( const QString& setId );
     void deactivateAll();
 
+    // The color labels that always exist. The user can add more of them.
+    static constexpr int MinimumQuickHighlighters = 9;
+
     QList<QuickHighlighter> quickHighlighters() const;
     void setQuickHighlighters( const QList<QuickHighlighter>& quickHighlighters );
+
+    // A new color label that goes at the given position, with colors that differ from its neighbours.
+    static QuickHighlighter makeQuickHighlighter( int index );
 
     // Reads/writes the current config in the QSettings object passed
     void saveToStorage( QSettings& settings ) const;

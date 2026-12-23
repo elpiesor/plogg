@@ -507,6 +507,22 @@ void HighlighterSetCollection::setQuickHighlighters(
     quickHighlighters_ = quickHighlighters;
 }
 
+QuickHighlighter HighlighterSetCollection::makeQuickHighlighter( int index )
+{
+    // The golden angle gives hues that are far from each other for any number of labels.
+    const auto hue = static_cast<int>( ( index * 137 ) % 360 );
+
+    QuickHighlighter quickHighlighter;
+    quickHighlighter.name = QApplication::tr( "Color label %1" ).arg( index + 1 );
+    // Colors from 8-bit components are the same as the ones read back from the settings.
+    const auto fore = QColor::fromHsv( hue, 255, 128 );
+    const auto back = QColor::fromHsv( hue, 90, 255 );
+    quickHighlighter.color.foreColor = QColor( fore.red(), fore.green(), fore.blue() );
+    quickHighlighter.color.backColor = QColor( back.red(), back.green(), back.blue() );
+    quickHighlighter.useInCycle = true;
+    return quickHighlighter;
+}
+
 void HighlighterSetCollection::saveToStorage( QSettings& settings ) const
 {
     LOG_INFO << "HighlighterSetCollection::saveToStorage, v" << HighlighterSetCollection_VERSION;
@@ -618,16 +634,11 @@ void HighlighterSetCollection::retrieveFromStorage( QSettings& settings )
                             true } );
     defaultLabels.append( { QApplication::tr( "Color label 9" ), { QColor{}, Qt::gray }, true } );
 
+    // There are always at least the default labels, the user can add more of them.
     if ( quickHighlighters_.size() < defaultLabels.size() ) {
         LOG_WARNING << "Got " << quickHighlighters_.size() << " quick highlighters";
         std::copy( defaultLabels.begin() + quickHighlighters_.size(), defaultLabels.end(),
                    std::back_inserter( quickHighlighters_ ) );
-    }
-    else if ( quickHighlighters_.size() > defaultLabels.size() ) {
-        LOG_WARNING << "Got " << quickHighlighters_.size() << " quick highlighters";
-
-        quickHighlighters_.erase( quickHighlighters_.begin() + defaultLabels.size(),
-                                  quickHighlighters_.end() );
     }
 
     HighlighterSet oldHighlighterSet;

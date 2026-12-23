@@ -718,6 +718,14 @@ will remove all color labels.
 The colors that are used for text highlight can be configured from the color labels
 tab of highlighters configuration dialog.
 
+More color labels can be added on the same tab with **Add color label**. The new label gets
+a name and colors of its own, which can be changed like those of the other labels. It is
+listed in the context menu and used by the `Ctrl+D` shortcut, unless **Include into cycle**
+is cleared for it. The shortcuts `Ctrl+Shift+1-9` stay bound to the first nine labels, so the
+added labels are chosen from the context menu. **Remove last color label** removes the labels
+that were added, one at a time, together with the words that were marked with them. The nine
+default labels cannot be removed.
+
 ### Browsing changing log files
 
 *plogg* can display and search through logs while they are written to
