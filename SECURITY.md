@@ -2,21 +2,9 @@
 
 ## Supported Versions
 
-Versions of Klogg that are currently supported with security updates:
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 20.12    | :white_check_mark: |
-| < 20.12  | :x:                |
+plogg has no releases yet. Security fixes are made only on the latest version of the `plugin_support` branch.
 
 ## Reporting a Vulnerability
 
-To report security issues send an email to security@filimonov.dev (not for support).
-
-The following keys may be used to communicate sensitive information to developers:
-
-| Name | Fingerprint |
-|------|-------------|
-| Anton Filimonov | 11F1 008C FA5F 4ABC A16C  8053 D489 608D 8DB6 0642 |
-
-You can import a key by running the following command with that individual’s fingerprint: `gpg --recv-keys "<fingerprint>"` Ensure that you put quotes around fingerprints containing spaces.
+Do **not** open a public issue for a security problem. Use the **Report a vulnerability** button on the
+[Security tab](https://github.com/elpiesor/klogg/security) of this repository: the report is sent privately to the maintainer.

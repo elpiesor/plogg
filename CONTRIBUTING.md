@@ -1,7 +1,7 @@
 # Introduction
 
-Thank you for considering contributing to Klogg.
-It's people like you that make Klogg such a great tool.
+Thank you for considering contributing to plogg.
+It's people like you that make plogg such a great tool.
 
 Following these guidelines helps to communicate that you respect 
 the time of the developers managing and developing this open source project.
@@ -10,26 +10,26 @@ assessing changes, and helping you finalize your pull requests.
 
 There are many ways to contribute, from writing tutorials or blog posts,
 improving the documentation, submitting bug reports and feature requests
-to writing code which can be incorporated into Klogg itself.
+to writing code which can be incorporated into plogg itself.
 
 # Ground Rules
 
  * Keep pull requests and issues as small as possible, preferably one new feature or bug description per request.
- * Ensure cross-platform compatibility for every code change: Windows, Mac, Ubuntu Linux.
+ * Make sure every change builds and works on Linux. plogg is built and tested on Linux only.
  * Create issues for any major changes and enhancements that you wish to make. Discuss things transparently and get community feedback.
  * Be welcoming to newcomers and encourage diverse new contributors from all backgrounds.
   See the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 # How to suggest a feature or enhancement
 
-Klogg is intended to be a log *viewing* tool with additional features that help
+plogg is intended to be a log *viewing* tool with additional features that help
 navigate through text files, extract information and reconstruct chain of events.
 
-If you find yourself wishing for a feature that doesn't exist in Klogg,
+If you find yourself wishing for a feature that doesn't exist in plogg,
 you are probably not alone. There are bound to be others out there with similar needs.
-Many of the features that Klogg has today have been added because our users saw the need.
 Open an issue on GitHub which describes the feature you would like to see,
-why you need it, and how it should work.
+why you need it, and how it should work. Many features can also be written as a
+[Python plugin](README.md#python-plugins), without changing the program itself.
 
 # How to report a bug
 
@@ -41,39 +41,30 @@ In order to determine whether you are dealing with a security issue, ask yoursel
 
  If the answer to either of those two questions are "yes", then you're probably dealing with a security issue.
  Note that even if you answer "no" to both questions, you may still be dealing with a security issue,
- so if you're unsure, just email us at klogg@filimonov.dev.
+ so if you're unsure, report it privately as described in the [Security Policy](SECURITY.md).
 
 When filing an issue, make sure to answer these five questions:
 
-1. What version of Klogg are you using (version is listed in window title and about dialog)?
+1. What version of plogg are you using (version is listed in window title and about dialog)?
 1. What operating system are you using?
 1. What did you do?
 1. What did you expect to see?
 1. What did you see instead?
 
 General questions do not need to follow this checklist. 
-Feel free to ask anything about using, developing or distributing Klogg. Such questions often
+Feel free to ask anything about using, developing or distributing plogg. Such questions often
 help to improve project documentation.
 
 # Documentation
 
-Klogg has become a quite complex tool with many features. Any time spent fixing
+plogg has many features and a plugin API. Any time spent fixing
 typos or clarifying sections in the documentation is greatly appreciated.
-Features that need better documentation can be found in this 
-[list](https://github.com/variar/klogg/issues?q=is%3Aissue+label%3A%22status%3A+need+documentation%22+). 
-Both open and closed issues marked with label `status: need documentation`
-require some work with documentation.
+The documentation is in [DOCUMENTATION.md](DOCUMENTATION.md).
 
 # How to contribute code
 
-Unsure where to begin contributing to Klogg? 
-You can start by looking through these issues:
-- [Good first issues](https://github.com/variar/klogg/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+sort%3Acomments-desc) -
- issues which should only require a few lines of code.
-- [Help wanted issues](https://github.com/variar/klogg/issues?q=is%3Aissue+is%3Aopen+sort%3Acomments-desc+label%3A%22help+wanted%22) -
- issues which should be a bit more involved, required some discussion.
-
-Both issue lists are sorted by total number of comments. While not perfect, number of comments is a reasonable proxy for impact a given change will have.
+Unsure where to begin contributing to plogg?
+You can start by looking through the [open issues](https://github.com/elpiesor/klogg/issues).
 
 Working on your first Pull Request? You can learn how from this free series, [How to Contribute to an Open Source Project on GitHub](https://egghead.io/series/how-to-contribute-to-an-open-source-project-on-github).
 
