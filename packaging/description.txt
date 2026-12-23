@@ -1,5 +1,5 @@
-Klogg is a multi-platform GUI application that helps browse and search
+plogg is a GUI application that helps browse and search
 through long and complex log files. It is designed with programmers and
 system administrators in mind and can be seen as a graphical, interactive
-combination of grep, less, and tail.
-
+combination of grep, less, and tail. Features such as searching a folder
+or showing a binary file are Python plugins. plogg is a fork of klogg.

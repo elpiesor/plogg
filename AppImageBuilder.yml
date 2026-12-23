@@ -6,7 +6,7 @@ AppDir:
   app_info:
     id: plogg
     name: plogg
-    icon: klogg
+    icon: plogg
     version: latest
     exec: usr/bin/plogg
     exec_args: $@

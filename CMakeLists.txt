@@ -3,17 +3,17 @@ cmake_minimum_required(VERSION 3.12)
 project(
   klogg
   VERSION 24.11.0
-  DESCRIPTION "klogg log viewer"
+  DESCRIPTION "plogg log viewer"
   LANGUAGES C CXX ASM
 )
 
-set(PROJECT_HOMEPAGE_URL "https://github.com/variar/klogg")
+set(PROJECT_HOMEPAGE_URL "https://github.com/elpiesor/plogg")
 
 string(TIMESTAMP PRODUCT_CURRENT_YEAR "%Y")
-set(COMPANY "Anton Filimonov")
+set(COMPANY "elpiesor")
 set(COPYRIGHT "Copyright (c) ${PRODUCT_CURRENT_YEAR} Nicolas Bonnefon, Anton Filimonov and other contributors.")
 set(IDENTIFIER "com.github.variar.klogg")
-set(PROJECT_DESCRIPTION "${PROJECT_NAME} log viewer")
+set(PROJECT_DESCRIPTION "plogg log viewer")
 
 option(KLOGG_BUILD_TESTS "Build tests" ON)
 option(KLOGG_USE_LTO "Use link time optimization" ON)
@@ -236,7 +236,8 @@ set(CPACK_SOURCE_IGNORE_FILES "build_root;.git")
 set(CPACK_OUTPUT_FILE_PREFIX "packages")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY ${PROJECT_DESCRIPTION})
 set(CPACK_PACKAGE_VENDOR ${COMPANY})
-set(CPACK_PACKAGE_CONTACT "anton.filimonov@gmail.com")
+set(CPACK_PACKAGE_NAME "plogg")
+set(CPACK_PACKAGE_CONTACT "elpiesor@users.noreply.github.com")
 set(CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/packaging/description.txt")
 set(CPACK_RESOURCE_FILE_LICENSE "${COPYING_FILE}")
 set(CPACK_PACKAGE_VERSION
@@ -264,18 +265,22 @@ if(UNIX)
   else()
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/16x16/klogg.png
             DESTINATION share/icons/hicolor/16x16/apps
+            RENAME plogg.png
     )
 
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/32x32/klogg.png
             DESTINATION share/icons/hicolor/32x32/apps
+            RENAME plogg.png
     )
 
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/48x48/klogg.png
             DESTINATION share/icons/hicolor/48x48/apps
+            RENAME plogg.png
     )
 
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/images/hicolor/scalable/klogg.svg
             DESTINATION share/icons/hicolor/scalable/apps
+            RENAME plogg.svg
     )
 
     install(
@@ -284,18 +289,19 @@ if(UNIX)
             ${README_FILE}
             ${DOCUMENTATION_HTML}
             ${DOCUMENTATION_FILE}
-      DESTINATION ${CMAKE_INSTALL_DOCDIR}
+      DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/plogg
     )
 
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/klogg.desktop DESTINATION share/applications)
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/klogg.desktop DESTINATION share/applications RENAME plogg.desktop)
 
     set(CPACK_GENERATOR DEB)
 
     #deb
     set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
     set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
-    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "http://github.com/variar/klogg")
-    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Anton Filimonov <${CPACK_PACKAGE_CONTACT}>")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/elpiesor/plogg")
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "elpiesor <${CPACK_PACKAGE_CONTACT}>")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS YES)
 
     #RPM
@@ -303,7 +309,7 @@ if(UNIX)
     set(CPACK_RPM_PACKAGE_LICENSE "GPLv3")
     set(CPACK_RPM_PACKAGE_AUTOREQ YES)
     #set(CPACK_RPM_PACKAGE_REQUIRES "qt5-qtbase >= ${KLOGG_QT_VERSION}")
-    set(CPACK_RPM_PACKAGE_URL "http://github.com/variar/klogg")
+    set(CPACK_RPM_PACKAGE_URL "https://github.com/elpiesor/plogg")
     set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
         /usr/share/applications
         /usr/share/icons

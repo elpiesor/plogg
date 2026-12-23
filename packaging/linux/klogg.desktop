@@ -2,7 +2,7 @@
 Name=plogg
 GenericName=Log file viewer
 Exec=plogg %F
-Icon=klogg
+Icon=plogg
 Type=Application
 Comment=A log explorer with Python plugins.
 Terminal=false
