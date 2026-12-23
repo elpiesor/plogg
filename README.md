@@ -1,3 +1,5 @@
+# plogg
+
 ![media_small](https://user-images.githubusercontent.com/1620716/119145300-2d98b800-ba52-11eb-8d87-abe72cf65dd1.png)
 
 [![GitHub license](https://img.shields.io/github/license/variar/klogg.svg?style=flat)](https://github.com/variar/klogg/blob/master/COPYING)
@@ -12,7 +14,9 @@
 
 [![Packaging status](https://repology.org/badge/vertical-allrepos/klogg.svg)](https://repology.org/project/klogg/versions)
 
-Check [GitHub releases](https://github.com/variar/klogg/releases/latest) for Windows installers and Linux/Mac packages.
+> **plogg is a fork of [klogg](https://github.com/variar/klogg) with a Python plugin system.**
+> The program keeps the name klogg on disk: the executable is `klogg` and its settings live in `~/.config/klogg`.
+> It has been built and tested on Linux only. See [Python plugins](#python-plugins).
 
 Development status
 
@@ -26,28 +30,23 @@ Development status
 
 ## Overview
 
-Klogg is a multi-platform GUI application that helps browse and search
+plogg is a fork of klogg, a GUI application that helps browse and search
 through long and complex log files. It is designed with programmers and
 system administrators in mind and can be seen as a graphical, interactive
 combination of grep, less, and tail.
 
-![Klogg main window](website/static/screenshots/mainwindow.png)
+![Klogg main window](docs/screenshots/main-window.png)
 
 Please refer to the
 [documentation](DOCUMENTATION.md)
-page for how to use Klogg.
-
-### Latest testing builds
-
-| Windows | Linux | Mac |
-| ------------- |------------- | ------------- |
-| [continuous-win](https://github.com/variar/klogg/releases/tag/continuous-win) | [continuous-linux](https://github.com/variar/klogg/releases/tag/continuous-linux) | [continuous-osx](https://github.com/variar/klogg/releases/tag/continuous-osx) |
+page for how to use plogg.
 
 I try to keep a [changelog](CHANGELOG.md) with monthly changes. 
 
 ## Table of Contents
 
 1. [About the Project](#about-the-project)
+1. [Python plugins](#python-plugins)
 1. [Installation](#installation)
 1. [Building](#building)
 1. [How to Get Help](#how-to-get-help)
@@ -67,11 +66,38 @@ to stay productive as well as feature requests from users on Github and in glogg
 
 Latest news about klogg development can be found at https://klogg.filimonov.dev.
 
+### About plogg
+
+plogg is a fork of klogg 24.11, taken from upstream commit `25c7de6d` of 26 November 2024.
+Changes made in klogg after that commit are not included.
+
+The idea behind plogg is that the program should not have to grow with every new feature.
+Instead it offers a general API for scripts, and features such as searching a folder or showing a
+binary file are plugins written on top of it. Nothing in the program is specific to one plugin.
+
+What has changed compared with klogg:
+
+* **A plugin system.** Python scripts run as one-shot or long-running plugins. They can convert a file
+  for the main view, search it in their own way, or fetch a file from elsewhere. Their output is shown in
+  a results pane that links back to the source lines. A plugin can also send commands to the main window,
+  such as opening a file at a line (`src/ui/src/pythonplugin.cpp`, `src/ui/include/pluginrows.h`).
+* **Ten bundled plugins** in `plugins/`, including Search in directory, Hex view and JSON Viewer.
+* **New features:** Edit → Edit line…, Edit → Go to offset, opening a search result in the next tab,
+  and searching with no file open.
+* **Safety switches:** `--no-plugins`, the **Enable plugins** setting and the `DISABLED` marker.
+* **Documentation and tests:** new sections in [DOCUMENTATION.md](DOCUMENTATION.md) (Python plugins, Plugin API,
+  Turning plugins off) and automated tests for the crawler widget and the main window.
+
+The change is mostly new code. About 4,900 lines were added: roughly 2,000 in the UI, 800 in the plugins,
+1,400 in the tests and 500 in the documentation. Only 86 lines of existing klogg code were changed or removed,
+which keeps plogg close to upstream. The full list is in the commit history
+(`git log 25c7de6d..`).
+
 ### Comparing with glogg
 
 Klogg has all best features of glogg:
 
-* Runs on Unix-like systems, Windows and Mac thanks to Qt5
+* Runs on Unix-like systems thanks to Qt5
 * Is fast and reads the file directly from disk, without loading it into memory
 * Can operate on huge text files (10+ Gb is not a problem)
 * Search results are displayed separately from original file
@@ -105,6 +131,104 @@ List of glogg issues that have been fixed/implemented in klogg can be found [her
 
 List of all changes can be found [here](https://github.com/variar/klogg/milestone/8?closed=1).
 
+### Comparing with klogg
+
+plogg is based on klogg 24.11 and keeps everything in it: the fast multi-threaded search, boolean
+regular expressions, encoding detection, highlighters, dark mode, the scratchpad and the rest of the
+list above.
+
+And on top of that plogg:
+
+* Has a Python plugin system with a general API, so new features can be written as scripts
+* Includes ten plugins: search in a directory, hex view, JSON viewer, and several filters
+* Lets a plugin send commands to the main window: open a file at a line, select a line or run a search
+* Opens a result of a directory search in a new tab next to the current one, with the line selected
+* Can search without any file open, for plugins that do not need one
+* Shows binary files as a hex dump and can edit their bytes
+* Can edit a line of the source file and jump to a byte offset
+* Can turn the plugins off completely or one by one
+
+And what it does not have:
+
+* Installers, packages or testing builds. Build it from source
+* Testing outside Linux. It has been built and tested on Linux only
+
+**[Back to top](#table-of-contents)**
+
+## Python plugins
+
+plogg adds a plugin system. A plugin is a single Python 3 script that plogg runs for you.
+It can convert a file for the main view, search it in its own way, or fetch a file from somewhere
+else. plogg itself knows nothing about any single plugin: what a plugin needs is declared in
+its script and exchanged as short JSON messages, so anyone can write one without touching the C++ code.
+Plugins can also send commands back to the main window, for example to open a file at a given line.
+
+![Plugins menu](docs/screenshots/plugins-menu.png)
+
+### Bundled plugins
+
+| Plugin | What it does |
+| --- | --- |
+| **Search in directory** | Searches a folder and all its subfolders for a phrase, like `grep -rin`. Results look like `path:line:text`. Double-click a result to open the file in the next tab with the line selected. It also works in a klogg with no file open. |
+| **Hex view** | Shows a binary file as offsets, hex bytes and ASCII. Search for text, for bytes such as `DE AD BE EF`, or for a range such as `@0x100:256`. Bytes can be edited after a confirmation. |
+| **JSON Viewer** | Formats a JSON document and finds references (`ref:42`, `path:/items/0`). **JSON Explorer** (needs Tkinter) opens an explorer window for the document. |
+| **grep -C2** | Shows each match with two lines of context, linked to the source lines. |
+| **All words** | Finds lines that contain all the given words, in any order. |
+| **Word sequence** | Finds ordered sequences of terms and shows all lines in between. |
+| **Fold repeats** | Groups consecutive identical lines that contain a string and shows how many there are. |
+| **JSON field** | Extracts a field such as `http.status` from JSON log lines. |
+| **Regex extract** | Lists the matches of a regular expression, or its first capture group. |
+| **Open via SSH** | Opens `ssh://user@host/path` as a local snapshot. A line can be edited back on the remote host after a confirmation. |
+
+Two features that go with them are **Edit → Edit line…** and **Edit → Go to offset**.
+
+![Search in directory](docs/screenshots/search-in-directory.png)
+
+A double-click on a result opens that file in a new tab next to the current one and selects the line.
+If the file is already open, plogg only switches to its tab.
+
+![The file opened at the line](docs/screenshots/open-at-line.png)
+
+![Hex view](docs/screenshots/hex-view.png)
+
+### Writing a plugin
+
+Save a script in `~/.config/klogg/plugins/` and it appears in the **Plugins** menu. The script describes
+itself with plain declarations at the top. This one lists the lines that contain a text, linked to the original log:
+
+```python
+import sys
+
+PLUGIN_TYPE = "filter"
+PLUGIN_NAME = "Literal matches"
+
+pattern = sys.argv[1]
+for number, line in enumerate(sys.stdin, 1):
+    if pattern in line:
+        print(f"{number}:{line}", end="")
+```
+
+Longer-running plugins can keep a Python process alive for a tab and talk to plogg in JSON lines:
+they can ask it to open a file at a line, select a line or run a search. See the
+[plugin API](DOCUMENTATION.md#plugin-api) for all declarations, the protocol and more examples.
+
+### Turning plugins off
+
+If a plugin ever gets in the way, for example it makes the program misbehave when it starts:
+
+* run `klogg --no-plugins` to turn the whole plugin system off for that run,
+* or clear **Enable plugins** in **Settings → General** (`plugins.enabled=false` in `klogg.conf`),
+* or put the word `DISABLED` at the very start of one plugin file to ignore just that plugin.
+
+See [Turning plugins off](DOCUMENTATION.md#turning-plugins-off) for the details.
+
+### Requirements
+
+Plugins need Python 3.7 or later available as `python3`. A few plugins also need other programs:
+Tkinter for JSON Explorer, `grep` for **grep -C2** and the OpenSSH client for **Open via SSH**.
+The plugin system has been built and tested on Linux only (Linux Mint 22, Qt 5.15, Python 3.12).
+See [Requirements and platform support](DOCUMENTATION.md#requirements-and-platform-support).
+
 **[Back to top](#table-of-contents)**
 
 ## Installation
@@ -113,21 +237,12 @@ This project uses [Calendar Versioning](https://calver.org/). For a list of avai
 
 ### Current stable release builds
 
-Binaries for all platforms can be downloaded from GitHub releases.
+The packages below are built from upstream klogg and do **not** include the plugin system.
+To use the plugins, build plogg from source (see [Building](#building)).
+
+Upstream binaries can be downloaded from GitHub releases.
 
 [ ![Release](https://img.shields.io/github/v/release/variar/klogg?style=flat)](https://github.com/variar/klogg/releases/latest)
-
-#### Windows
-Windows installer is also available from:
-
-* [ ![Chocolatey](https://img.shields.io/chocolatey/v/klogg?style=flat)](https://chocolatey.org/packages/klogg)
-* [ ![Scoop Extras bucket](https://img.shields.io/scoop/v/klogg?bucket=extras)](https://scoopsearch.github.io/#/apps?q=klogg)
-* [Winget package](https://winget.run/pkg/variar/klogg) 
-
-#### Mac OS
-Package for Mac can be installed from Homebrew
-
-[ ![homebrew cask](https://img.shields.io/homebrew/cask/v/klogg?style=flat)](https://formulae.brew.sh/cask/klogg)
 
 #### Linux
 It is recommended to use klogg package from distribution-specific [repositories](https://repology.org/project/klogg/versions).
@@ -175,21 +290,15 @@ AppImage uses FUSE2 and Ubuntu 22.04 has moved away from FUSE2 into FUSE3 and th
 
 As indicated by this link from the official appimage documentation: https://docs.appimage.org/user-guide/troubleshooting/fuse.html#setting-up-fuse-2-x-alongside-of-fuse-3-x-on-recent-ubuntu-22-04-debian-and-their-derivatives
 
-### Testing builds
-
-![CI Build and Release](https://github.com/variar/klogg/workflows/CI%20Build%20and%20Release/badge.svg)
-
-| Windows | Linux | Mac |
-| ------------- |------------- | ------------- |
-| [continuous-win](https://github.com/variar/klogg/releases/tag/continuous-win) | [continuous-linux](https://github.com/variar/klogg/releases/tag/continuous-linux) | [continuous-osx](https://github.com/variar/klogg/releases/tag/continuous-osx) |
-
 **[Back to top](#table-of-contents)**
 
 ## Building
 
 Please review
 [BUILD.md](BUILD.md)
-for how to setup Klogg on your local machine for development and testing purposes.
+for how to setup plogg on your local machine for development and testing purposes.
+The build targets and the executable are still called klogg.
+Running the plugins needs Python 3.7 or later, see [Python plugins](#python-plugins).
 
 ## How to Get Help
 
@@ -214,5 +323,11 @@ This project is licensed under the GPLv3 or later - see [COPYING](COPYING) file 
 * *Initial work* - **[Nicolas Bonnefon](https://github.com/nickbnf)**
 
 See also the list of [contributors](https://klogg.filimonov.dev/docs/getting_involved/#contributors) who participated in this project.
+
+### plogg
+
+The Python plugin system, the bundled plugins and the features that build on them (such as Edit line and Go to offset)
+were developed by **[elpiesor](https://github.com/elpiesor)** with the help of
+[Claude Code](https://claude.com/claude-code) (Anthropic). Everything else is the work of the klogg and glogg authors above.
 
 **[Back to top](#table-of-contents)**
