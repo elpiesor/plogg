@@ -42,7 +42,14 @@ PluginInfo PluginInfo::read( const QString& script )
         else if ( key == "NAME" && !value.isEmpty() )
             info.name = value;
         else if ( key == "SEARCH_OPTIONS" )
-            info.searchOptions = value == "case regex";
+        {
+            // Unknown words are ignored, so a plugin can name options of a newer plogg.
+            const auto words = value.simplified().split( ' ' );
+            info.searchOptions.matchCase = words.contains( "case" );
+            info.searchOptions.regex = words.contains( "regex" );
+            info.searchOptions.inverse = words.contains( "inverse" );
+            info.searchOptions.boolean = words.contains( "boolean" );
+        }
         else if ( key == "EDIT" )
             info.editable = value == "line";
         else if ( key == "ROWS" )
@@ -189,7 +196,7 @@ QString PythonPlugin::query( const PluginInfo& plugin, const QString& flag,
 
 void PythonPlugin::start( const PluginInfo& plugin, Mode mode, const QString& input,
                           const QString& pattern, LogData& target, QTextCodec* encoding,
-                          bool matchCase, bool useRegex )
+                          const PluginInfo::SearchOptions& options )
 {
     const auto& script = plugin.path;
     auto python = QStandardPaths::findExecutable( "python3" );
@@ -217,11 +224,17 @@ void PythonPlugin::start( const PluginInfo& plugin, Mode mode, const QString& in
     }
     arguments << pattern << input << ( mode == Mode::Main ? "main" : "filter" );
 
-    if ( mode == Mode::Filter && plugin.searchOptions ) {
-        if ( matchCase )
+    // Only the options the plugin declared are passed, and only when switched on.
+    if ( mode == Mode::Filter ) {
+        const auto& declared = plugin.searchOptions;
+        if ( declared.matchCase && options.matchCase )
             arguments << "--match-case";
-        if ( useRegex )
+        if ( declared.regex && options.regex )
             arguments << "--regex";
+        if ( declared.inverse && options.inverse )
+            arguments << "--inverse";
+        if ( declared.boolean && options.boolean )
+            arguments << "--boolean";
     }
 
     output_ = std::make_unique<QTemporaryFile>();

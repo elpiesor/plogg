@@ -21,7 +21,15 @@ struct PluginInfo {
     QString gui = {};
 
     bool editable = false;
-    bool searchOptions = false;
+    // PLUGIN_SEARCH_OPTIONS = "case regex inverse boolean": the buttons of the search bar
+    // the plugin uses. Only these are shown for the plugin and passed to it.
+    struct SearchOptions {
+        bool matchCase = false;
+        bool regex = false;
+        bool inverse = false;
+        bool boolean = false;
+    };
+    SearchOptions searchOptions = {};
     // The plugin wants to hear about a double-clicked result row (server only).
     bool activates = false;
     // PLUGIN_FIELD = "Folder": a second input next to the query. Its text is sent
@@ -99,7 +107,7 @@ class PythonPlugin : public QObject {
     ~PythonPlugin() override;
     void start( const PluginInfo& plugin, Mode mode, const QString& input,
                 const QString& pattern, LogData& target, QTextCodec* encoding = nullptr,
-                bool matchCase = false, bool useRegex = false );
+                const PluginInfo::SearchOptions& options = {} );
     void cancel();
     static OptionalLineNumber sourceLine( const LogData& result, LineNumber outputLine );
     // Runs "script <flag>" once: a JSON request on stdin, a JSON answer on stdout.

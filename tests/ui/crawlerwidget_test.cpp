@@ -187,6 +187,25 @@ struct CrawlerWidget::access_by<CrawlerWidgetPrivate> {
         crawler->useRegexpButton_->setChecked( regex );
     }
 
+    // Match case, Use regex, Inverse and Boolean, in the order of the search bar.
+    void allOptions( bool matchCase, bool regex, bool inverse, bool boolean )
+    {
+        crawler->matchCaseButton_->setChecked( matchCase );
+        crawler->useRegexpButton_->setChecked( regex );
+        crawler->inverseButton_->setChecked( inverse );
+        crawler->booleanButton_->setChecked( boolean );
+    }
+
+    QString visibleOptions() const
+    {
+        QString shown;
+        shown += crawler->matchCaseButton_->isVisible() ? "c" : "-";
+        shown += crawler->useRegexpButton_->isVisible() ? "r" : "-";
+        shown += crawler->inverseButton_->isVisible() ? "i" : "-";
+        shown += crawler->booleanButton_->isVisible() ? "b" : "-";
+        return shown;
+    }
+
     void searchFor( const QString& pattern )
     {
         crawler->searchLineEdit_->setEditText( pattern );
@@ -358,6 +377,27 @@ TEST_CASE( "Python filter names come from a literal or the file name", "[ui][pyt
         plugin.close();
         REQUIRE( PluginInfo::read( path ).name == fallback );
     }
+    SECTION( "search options are named one by one and unknown words are ignored" )
+    {
+        const auto read = [ & ]( const QByteArray& value ) {
+            QFile file( path );
+            REQUIRE( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) );
+            file.write( "PLUGIN_TYPE = 'filter'\nPLUGIN_SEARCH_OPTIONS = '" + value + "'\n" );
+            file.close();
+            return PluginInfo::read( path ).searchOptions;
+        };
+        auto options = read( "" );
+        REQUIRE_FALSE( ( options.matchCase || options.regex || options.inverse || options.boolean ) );
+        options = read( "case regex" );
+        REQUIRE( ( options.matchCase && options.regex ) );
+        REQUIRE_FALSE( ( options.inverse || options.boolean ) );
+        options = read( "  boolean   inverse future-option " );
+        REQUIRE( ( options.inverse && options.boolean ) );
+        REQUIRE_FALSE( ( options.matchCase || options.regex ) );
+        options = read( "case" );
+        REQUIRE( options.matchCase );
+        REQUIRE_FALSE( ( options.regex || options.inverse || options.boolean ) );
+    }
 }
 
 SCENARIO( "Go to offset locates bytes in a text document", "[ui][offset]" )
@@ -519,6 +559,7 @@ SCENARIO( "Python filters in the results pane", "[ui][python]" )
     SECTION( "bundled filters advertise their names and link results to the source" )
     {
         visitor.choosePlugin( "All words" );
+        visitor.allOptions( false, false, false, false );
         REQUIRE( visitor.pluginOutput( "ME hit" ) == "-hit me\n-hit me" );
         visitor.render();
         REQUIRE( visitor.clickPluginRow( 1 ) == 107_lnum );
@@ -572,6 +613,124 @@ SCENARIO( "Python filters in the results pane", "[ui][python]" )
         visitor.render();
         REQUIRE( visitor.clickPluginRow( 1 ) == 110_lnum );
         REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+    }
+
+    SECTION( "a filter shows only the search options it declares" )
+    {
+        visitor.searchFor( "hit" );
+        REQUIRE( visitor.visibleOptions() == "crib" );
+        visitor.choosePlugin( "All words" );
+        REQUIRE( visitor.visibleOptions() == "crib" );
+        visitor.choosePlugin( "grep -C2" );
+        REQUIRE( visitor.visibleOptions() == "cri-" );
+        visitor.choosePlugin( "Fold repeats" );
+        REQUIRE( visitor.visibleOptions() == "cri-" );
+        visitor.choosePlugin( "Word sequence" );
+        REQUIRE( visitor.visibleOptions() == "cr--" );
+        visitor.choosePlugin( "Regex extract" );
+        REQUIRE( visitor.visibleOptions() == "c---" );
+        visitor.choosePlugin( "JSON field" );
+        REQUIRE( visitor.visibleOptions() == "----" );
+        visitor.crawler->setFilterPlugin( {} );
+        REQUIRE( visitor.visibleOptions() == "crib" );
+    }
+
+    SECTION( "All words follows match case, regex, inverse and boolean" )
+    {
+        visitor.choosePlugin( "All words" );
+        visitor.allOptions( false, false, false, false );
+        REQUIRE( visitor.pluginOutput( "HIT ME" ) == "-hit me\n-hit me" );
+        REQUIRE( visitor.pluginOutput( "h.t" ) == "No output." );
+
+        visitor.allOptions( true, false, false, false );
+        REQUIRE( visitor.pluginOutput( "HIT ME" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "hit me" ) == "-hit me\n-hit me" );
+
+        visitor.allOptions( false, true, false, false );
+        REQUIRE( visitor.pluginOutput( "H.T m." ) == "-hit me\n-hit me" );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+
+        visitor.allOptions( false, false, true, false );
+        REQUIRE( visitor.pluginOutput( "other" )
+                 == "a\nb\n-hit me\nc\nd\nskip\ne\nf\n-hit me\n--\n42:h\nid=123 id=456\n"
+                    "{\"http\":{\"status\":404}}" );
+
+        visitor.allOptions( false, false, false, true );
+        REQUIRE( visitor.pluginOutput( R"("hit" or "skip")" ) == "-hit me\nskip\n-hit me" );
+        REQUIRE( visitor.pluginOutput( R"("hit" | "SKIP")" ) == "-hit me\nskip\n-hit me" );
+        REQUIRE( visitor.pluginOutput( R"("hit" and not("me"))" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( R"(("id=" or "status") & not("456"))" )
+                 == "{\"http\":{\"status\":404}}" );
+        REQUIRE( visitor.pluginOutput( R"("skip" or "hit" and "nothing")" ) == "skip" );
+        REQUIRE( visitor.pluginOutput( R"("hit me" and "\"status\"")" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( R"("\"status\"" and "http")" )
+                 == "{\"http\":{\"status\":404}}" );
+        REQUIRE( visitor.pluginOutput( "hit" ).contains( "double quotes" ) );
+        REQUIRE( visitor.pluginOutput( R"("hit" "me")" ).contains( "join patterns" ) );
+        REQUIRE( visitor.pluginOutput( R"("hit" and)" ).contains( "ends too early" ) );
+        REQUIRE( visitor.pluginOutput( R"(("hit")" ).contains( "closing parenthesis" ) );
+        REQUIRE( visitor.pluginOutput( R"("hit)" ).contains( "closing double quote" ) );
+
+        // The options work together: regex, match case and a boolean expression.
+        visitor.allOptions( true, true, false, true );
+        REQUIRE( visitor.pluginOutput( R"(not("^[a-z]") and not("-"))" )
+                 == "42:h\n{\"http\":{\"status\":404}}" );
+    }
+
+    SECTION( "grep follows match case, regex and inverse" )
+    {
+        if ( QStandardPaths::findExecutable( "grep" ).isEmpty() ) {
+            WARN( "Skipping context filter because grep is unavailable" );
+            return;
+        }
+        const QString hits = "a\nb\n-hit me\nc\nd\n--\ne\nf\n-hit me\n--\n42:h";
+        visitor.choosePlugin( "grep -C2" );
+        visitor.allOptions( false, false, false, false );
+        REQUIRE( visitor.pluginOutput( "-HIT ME" ) == hits );
+        REQUIRE( visitor.pluginOutput( "-hit (me|you)" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "No output" ) );
+
+        visitor.allOptions( true, false, false, false );
+        REQUIRE( visitor.pluginOutput( "-HIT ME" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "-hit me" ) == hits );
+
+        visitor.allOptions( false, true, false, false );
+        REQUIRE( visitor.pluginOutput( "-HIT (me|you)" ) == hits );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "grep" ) );
+
+        visitor.allOptions( false, false, true, false );
+        REQUIRE( visitor.pluginOutput( "other" )
+                 == "a\nb\n-hit me\nc\nd\nskip\nother\nother\n--\nother\nother\ne\nf\n-hit me\n"
+                    "--\n42:h\nid=123 id=456\n{\"http\":{\"status\":404}}" );
+    }
+
+    SECTION( "Fold repeats and Regex extract follow the search options" )
+    {
+        visitor.choosePlugin( "Fold repeats" );
+        visitor.allOptions( false, false, false, false );
+        REQUIRE( visitor.pluginOutput( "OTHER" ) == "99x other" );
+        REQUIRE( visitor.pluginOutput( "oth.r" ) == "No output." );
+
+        visitor.allOptions( true, false, false, false );
+        REQUIRE( visitor.pluginOutput( "OTHER" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "other" ) == "99x other" );
+
+        visitor.allOptions( false, true, false, false );
+        REQUIRE( visitor.pluginOutput( "^OTH.R$" ) == "99x other" );
+        REQUIRE( visitor.pluginOutput( "[" ).contains( "Invalid regex" ) );
+
+        visitor.allOptions( false, false, true, false );
+        const auto others = visitor.pluginOutput( "other" );
+        REQUIRE( others.startsWith( "1x a\n1x b\n1x -hit me\n" ) );
+        REQUIRE_FALSE( others.contains( "99x" ) );
+        REQUIRE( others.endsWith( "1x id=123 id=456\n1x {\"http\":{\"status\":404}}" ) );
+
+        visitor.choosePlugin( "Regex extract" );
+        visitor.allOptions( false, false, false, false );
+        REQUIRE( visitor.pluginOutput( "ID=(\\d+)" ) == "123\n456" );
+        visitor.allOptions( true, false, false, false );
+        REQUIRE( visitor.pluginOutput( "ID=(\\d+)" ) == "No output." );
+        REQUIRE( visitor.pluginOutput( "id=(\\d+)" ) == "123\n456" );
     }
 
     SECTION( "a numbered plugin can link reordered output and leave generated rows unlinked" )

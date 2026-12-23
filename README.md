@@ -97,11 +97,11 @@ Plugins can also send commands back to the main window, for example to open a fi
 
 | Plugin | What it does |
 | --- | --- |
-| **Search in directory** | Searches a folder and all its subfolders for a phrase, like `grep -rin`. Results look like `path:line:text`. Double-click a result to open the file in the next tab with the line selected. It also works in a klogg with no file open. |
+| **Search in directory** | Searches a folder and all its subfolders for a phrase, like `grep -rin`. Results look like `path:line:text`. Double-click a result to open the file in the next tab with the line selected. It also works in a plogg with no file open. |
 | **Hex view** | Shows a binary file as offsets, hex bytes and ASCII. Search for text, for bytes such as `DE AD BE EF`, or for a range such as `@0x100:256`. Bytes can be edited after a confirmation. |
 | **JSON Viewer** | Formats a JSON document and finds references (`ref:42`, `path:/items/0`). **JSON Explorer** (needs Tkinter) opens an explorer window for the document. |
 | **grep -C2** | Shows each match with two lines of context, linked to the source lines. |
-| **All words** | Finds lines that contain all the given words, in any order. |
+| **All words** | Finds lines that contain all the given words, in any order. Understands Match case, Use regex, Inverse and Boolean expressions such as `"error" and not("retry")`. |
 | **Word sequence** | Finds ordered sequences of terms and shows all lines in between. |
 | **Fold repeats** | Groups consecutive identical lines that contain a string and shows how many there are. |
 | **JSON field** | Extracts a field such as `http.status` from JSON log lines. |

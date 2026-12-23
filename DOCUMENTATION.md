@@ -256,8 +256,10 @@ pattern such as `ERROR`, and press Return. The lower pane shows each match
 with up to two lines before and after it. Overlapping groups merge and
 `--` separates disjoint groups. Click a match or a context line to select
 it in the original log. Clicking a group separator leaves the selection
-unchanged. The bundled plugin uses grep's default case-sensitive basic
-regular expressions.
+unchanged. The **Match case**, **Use regex** and **Inverse** buttons apply:
+the pattern is literal text unless **Use regex** is on, when grep uses extended
+regular expressions. **Inverse** shows the lines that do not match, with their
+context.
 
 Select **Plugins → Search in directory** to search a folder and all of its subfolders.
 You can do this in an empty plogg: it opens a blank tab with the search bar, and the
@@ -280,7 +282,13 @@ Five more filters work with UTF-8 logs. Click any result to jump to its
 source line.
 
 - **All words** finds every line containing all the space-separated terms,
-  in any order and ignoring case. Try `timeout server`.
+  in any order. Try `timeout server`. The **Match case**, **Use regex**,
+  **Inverse** and **Boolean** buttons apply. A term is plain text, or a Python
+  regular expression with **Use regex**. **Inverse** lists the lines that do not
+  contain all the terms. With **Boolean**, write each pattern in double quotes
+  and combine them with `and`, `or`, `not`, `&`, `|` and parentheses, as in
+  the built-in search, for example `"error" and not("retry")`. `and` binds
+  tighter than `or`. Use `\"` for a literal double quote inside a pattern.
 - **Word sequence** uses the crawler's **Match case** and **Use regex**
   buttons. Double quotes group words into a single term. For example,
   `"connection opened" error "connection closed"` shows all lines from
@@ -292,15 +300,19 @@ source line.
   Scanning resumes after the last term. Shared lines appear once and
   incomplete sequences are skipped. Matched terms in both panes use the
   Ctrl+F highlight color (yellow by default).
-- **Fold repeats** groups consecutive identical lines containing a literal
-  string such as `retry`. Each result shows the count and links to the
-  first line in the group.
+- **Fold repeats** groups consecutive identical lines containing a string
+  such as `retry`. Each result shows the count and links to the
+  first line in the group. The **Match case**, **Use regex** and **Inverse**
+  buttons apply: the string is literal text unless **Use regex** is on, and
+  **Inverse** folds the lines that do not contain it.
 - **JSON field** extracts a value from each JSON log record, one record per
   line. Try `http.status` for a nested field. Invalid records and records
   without the field are skipped.
 - **Regex extract** lists each nonempty match of a Python regular expression.
   If the expression contains a capture group, it lists the first group's
-  value instead. Try `id=(\d+)` to extract just the numbers.
+  value instead. Try `id=(\d+)` to extract just the numbers. The
+  **Match case** button applies. **JSON field** takes a field path, so
+  the search buttons do not.
 
 #### Hex view
 
@@ -412,8 +424,9 @@ absolute or relative to the folder of the original file.
 
 See [Requirements and platform support](#Requirements-and-platform-support)
 for the Python version, the folders plogg uses and what has been tested.
-Plugin filters search the whole input. Native search limits,
-options and automatic refresh do not apply. The result appears after the
+Plugin filters search the whole input. Native search limits
+and automatic refresh do not apply, and a plugin shows only the search
+buttons it declares with `PLUGIN_SEARCH_OPTIONS`. The result appears after the
 plugin exits and plogg indexes its temporary output file. Line numbers
 refer to the output, which may contain entirely new text. Use Stop to
 cancel a running filter.
@@ -458,7 +471,7 @@ plugins use only these, so a script of your own can do the same.
 | `PLUGIN_RUNTIME = "server"` | Keep one Python process running for the tab and talk to it in JSON lines. See [Server plugins](#Server-plugins). |
 | `PLUGIN_GUI = "My explorer"` | Add this action to the Plugins menu of a server filter. It sends the plugin a `gui` command. |
 | `PLUGIN_EDIT = "line"` | The rows of a main view plugin can be edited. The script answers `--edit-line`. |
-| `PLUGIN_SEARCH_OPTIONS = "case regex"` | Show the Match case and Use regex buttons and pass their state to the plugin. |
+| `PLUGIN_SEARCH_OPTIONS = "case regex inverse boolean"` | Show these buttons of the search bar and pass their state to the plugin. Name any of `case` (Match case), `regex` (Use regex), `inverse` (Inverse) and `boolean` (Boolean), separated by spaces. The buttons a plugin does not name are hidden while it is selected. Unknown words are ignored. |
 
 #### Plugin API
 
@@ -486,7 +499,7 @@ Plugins of type `open` and the helper commands below are always one-shot.
 | `sys.argv[1]` | The query exactly as typed. Empty in `main` mode. |
 | `sys.argv[2]` | The path of the input file. |
 | `sys.argv[3]` | `main` to convert the file for the main view, or `filter` to search it. |
-| `--match-case`, `--regex` | Added after the mode when the plugin declares `PLUGIN_SEARCH_OPTIONS = "case regex"` and the buttons are checked. |
+| `--match-case`, `--regex`, `--inverse`, `--boolean` | Added after the mode, in this order, for each option the plugin names in `PLUGIN_SEARCH_OPTIONS` (`case`, `regex`, `inverse`, `boolean`) whose button is checked. |
 | Standard input | The bytes of the input file. Read `sys.stdin.buffer` for other encodings. |
 | Standard output | The rows, one per line, in UTF-8. With `PLUGIN_ENCODING = "source"` they keep the encoding of the source. |
 | Exit status | `0` means success, including no rows. Anything else is a failure, and the text the plugin wrote to standard error is shown. With `PLUGIN_NO_MATCH_EXIT`, that status and an empty standard error mean no matches. |
@@ -531,7 +544,7 @@ Commands that *plogg* sends. Every command has a `mode`:
 | `mode` | Sent when | Other fields | Reply |
 | --- | --- | --- | --- |
 | `main` | A main view plugin converts a file. | `input`, the file. `pattern`, empty. `output`, the file to write the rows to. | `ok` or `error` |
-| `filter` | The user starts a search. | `input`, `pattern` and `output`. `field` with `PLUGIN_FIELD`. `matchCase` and `regex`, both booleans, with `PLUGIN_SEARCH_OPTIONS`. | `ok` or `error` |
+| `filter` | The user starts a search. | `input`, `pattern` and `output`. `field` with `PLUGIN_FIELD`. `matchCase`, `regex`, `inverse` and `boolean`, booleans, each present when `PLUGIN_SEARCH_OPTIONS` names its option (`case`, `regex`, `inverse`, `boolean`). | `ok` or `error` |
 | `gui` | The user chooses the `PLUGIN_GUI` action. | `input`. `line`, the zero-based source line of the current row. | none |
 | `activate` | The user double-clicks a result row, with `PLUGIN_EVENTS = "activate"`. | `input`, the original file. `pattern`, the query. `row`, zero-based. `text`, the row as shown. | none, or any message below |
 

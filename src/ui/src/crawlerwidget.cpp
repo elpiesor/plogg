@@ -699,11 +699,11 @@ void CrawlerWidget::setFilterPlugin( const PluginInfo& filter )
     const bool native = usingNativeSearch();
     logMainView_->setNativeSearchActionsVisible( native );
     changeFilteredViewVisibility( visibilityBox_->currentIndex() );
-    const bool showOptions = native || filter.searchOptions;
-    matchCaseButton_->setVisible( showOptions );
-    useRegexpButton_->setVisible( showOptions );
-    inverseButton_->setVisible( native );
-    booleanButton_->setVisible( native );
+    // A plugin shows the buttons it declared with PLUGIN_SEARCH_OPTIONS.
+    matchCaseButton_->setVisible( native || filter.searchOptions.matchCase );
+    useRegexpButton_->setVisible( native || filter.searchOptions.regex );
+    inverseButton_->setVisible( native || filter.searchOptions.inverse );
+    booleanButton_->setVisible( native || filter.searchOptions.boolean );
     searchRefreshButton_->setVisible( native );
     keepSearchResultsButton_->setVisible( native );
     predefinedFilters_->setVisible( native );
@@ -783,10 +783,15 @@ void CrawlerWidget::runPythonFilter( const QString& pattern )
         QJsonObject options;
         if ( !filter.field.isEmpty() )
             options.insert( "field", fieldEdit_->text().trimmed() );
-        if ( filter.searchOptions ) {
+        const auto& declared = filter.searchOptions;
+        if ( declared.matchCase )
             options.insert( "matchCase", matchCaseButton_->isChecked() );
+        if ( declared.regex )
             options.insert( "regex", useRegexpButton_->isChecked() );
-        }
+        if ( declared.inverse )
+            options.insert( "inverse", inverseButton_->isChecked() );
+        if ( declared.boolean )
+            options.insert( "boolean", booleanButton_->isChecked() );
         serverFor( filter )->request( filter, "filter", input, pattern, pluginResult_.get(), 0_lnum,
                                       options );
         return;
@@ -797,8 +802,9 @@ void CrawlerWidget::runPythonFilter( const QString& pattern )
         pluginMessage_->setText( error );
     } );
     pythonFilter_->start( filter, PythonPlugin::Mode::Filter, input, pattern, *pluginResult_,
-                          logData_->getDisplayEncoding(), matchCaseButton_->isChecked(),
-                          useRegexpButton_->isChecked() );
+                          logData_->getDisplayEncoding(),
+                          { matchCaseButton_->isChecked(), useRegexpButton_->isChecked(),
+                            inverseButton_->isChecked(), booleanButton_->isChecked() } );
 }
 
 void CrawlerWidget::indexPluginMatches( LineNumber first, std::shared_ptr<SearchResultArray> matches )
