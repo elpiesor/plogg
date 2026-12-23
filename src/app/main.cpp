@@ -147,7 +147,7 @@ int main( int argc, char* argv[] )
     auto maxConcurrency
         = tbb::global_control::active_value( tbb::global_control::max_allowed_parallelism );
 
-    LOG_INFO << "Klogg instance"
+    LOG_INFO << "plogg instance"
              << ", mimalloc v" << mi_version()
              << ", default concurrency " << maxConcurrency;
 
@@ -174,7 +174,7 @@ int main( int argc, char* argv[] )
     }
 
     if ( !parameters.multi_instance && app.isSecondary() ) {
-        LOG_INFO << "Found another klogg, pid " << app.primaryPid();
+        LOG_INFO << "Found another plogg, pid " << app.primaryPid();
         app.sendFilesToPrimaryInstance( parameters.filenames );
     }
     else {

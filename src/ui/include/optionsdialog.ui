@@ -17,7 +17,7 @@
    </sizepolicy>
   </property>
   <property name="windowTitle">
-   <string>Klogg preferences</string>
+   <string>plogg preferences</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
@@ -212,7 +212,7 @@
           <item>
            <widget class="QCheckBox" name="pluginsEnabledCheckBox">
             <property name="toolTip">
-             <string>Turn this off if a plugin causes trouble when klogg starts. The command line switch --no-plugins does the same for one run.</string>
+             <string>Turn this off if a plugin causes trouble when plogg starts. The command line switch --no-plugins does the same for one run.</string>
             </property>
             <property name="text">
              <string>Enable plugins (takes effect after restart)</string>

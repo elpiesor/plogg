@@ -937,7 +937,7 @@ void CrawlerWidget::editSearchHistory()
 
     auto history = savedSearches_->recentSearches().join( QChar::LineFeed );
     bool ok;
-    QString newHistory = QInputDialog::getMultiLineText( this, tr( "klogg" ),
+    QString newHistory = QInputDialog::getMultiLineText( this, tr( "plogg" ),
                                                          tr( "Search history:" ), history, &ok );
 
     if ( ok ) {

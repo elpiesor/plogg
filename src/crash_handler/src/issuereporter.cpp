@@ -34,7 +34,7 @@ static constexpr auto DetailsFooter
     = "-------------------------\n"
       "Useful extra information\n"
       "-------------------------\n"
-      "> Klogg version %1 (built on %2 from commit %3) [built for %4]\n"
+      "> plogg version %1 (built on %2 from commit %3) [built for %4]\n"
       "> running on %5 (%6/%7) [%8], concurrency %9\n";
 
 static constexpr auto LibraryVersionsFooter = "> Qt %1, tbb %2";
@@ -69,7 +69,7 @@ void IssueReporter::askUserAndReportIssue( IssueTemplate issueTemplate, const QS
         = issueTemplate == IssueTemplate::Exception ? ExceptionAskUserAction : AskUserAction;
 
     if ( QMessageBox::Yes
-         == QMessageBox::question( nullptr, "Klogg", askAction, QMessageBox::Yes,
+         == QMessageBox::question( nullptr, "plogg", askAction, QMessageBox::Yes,
                                    QMessageBox::No ) ) {
         IssueReporter::reportIssue( issueTemplate, information );
     }
@@ -111,7 +111,7 @@ void IssueReporter::reportIssue( IssueTemplate issueTemplate, const QString& inf
     QUrlQuery query;
     query.addQueryItem( "body", body );
 
-    QUrl url( "https://github.com/variar/klogg/issues/new" );
+    QUrl url( "https://github.com/elpiesor/klogg/issues/new" );
     url.setQuery( query );
     QDesktopServices::openUrl( url );
 }

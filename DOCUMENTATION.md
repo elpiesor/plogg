@@ -1,4 +1,4 @@
-# Klogg documentation
+# plogg documentation
 
 ## Table of Contents
 
@@ -11,9 +11,9 @@
 
 ## Getting started
 
-*klogg* can be started from the command line, optionally passing the
+*plogg* can be started from the command line, optionally passing the
 file to open as an argument, or via the desktop environment's menu or
-file association. If no file name is passed, *klogg* will initially open
+file association. If no file name is passed, *plogg* will initially open
 the most recent file.
 
 The main window is divided into three parts: the top displays the log
@@ -29,7 +29,7 @@ marked with a red circle in both windows.
 ## Exploring log files
 
 Regular expressions are a powerful way to extract the information you
-want from the log file. *klogg* uses *extended regular
+want from the log file. *plogg* uses *extended regular
 expressions*.
 
 One of the most useful regexp features when exploring logs is the
@@ -49,12 +49,12 @@ been opened:
 
 `Entering (Open|Close)Connection|Created a .* connection`
 
-`.*` will match any sequence of characters on a single line, but *klogg*
+`.*` will match any sequence of characters on a single line, but *plogg*
 will only display lines with a space and the word `connection` somewhere
 after `Created a`
 
 Sometimes alternation using regular expression syntax is cumbersome.
-For such cases *klogg* can do logical search pattern combinations using
+For such cases *plogg* can do logical search pattern combinations using
 `and`, `or`, and `not` operators. This mode can be enabled using button
 from search input panel. In this mode all patterns must be enclosed in `"`.
 Following logic operations are supported:
@@ -67,7 +67,7 @@ Following logic operations are supported:
 |`\|`             |Similar to OR but with left to right expression short circuiting optimization   |
 |`not`           |Logical NOT, Negate the logical sense of the input. Input must be enclosed in `()` (eg: `not("x")`)|
 
-*klogg* keeps track of used search patterns and provides autocomplete
+*plogg* keeps track of used search patterns and provides autocomplete
 for them. This history can be edited or cleared from the search text box context menu.
 Autocomplete is case-sensitive if this option is selected for matching 
 regular expressions. The size of autocomplete history is configured in general options.
@@ -76,7 +76,7 @@ In addition to the filtered window, the match overview on the right-hand
 side of the screen offers a view of the position of matches in the log
 file. Matches are shown as small red lines.
 
-In addition to regexp matches, *klogg* enables its users to mark any
+In addition to regexp matches, *plogg* enables its users to mark any
 interesting line in the log. To do this, click on the round bullet in
 the left margin in front of the line that needs to be marked. Or, select
 the line and press the `'m'` hotkey.
@@ -89,15 +89,15 @@ Marks also appear as blue lines in the match overview.
 
 It is possible to quickly jump to a specific line using `Ctrl+L` shortcut.
 
-*klogg* uses Hyperscan library to perform regular expressions search. Hyperscan is very
+*plogg* uses the Hyperscan library (or Vectorscan, its compatible fork) to perform regular expressions search. Hyperscan is very
 fast, but it doesn't support some patterns, most notably any lookahead is not supported 
 (check [hyperscan documentation](https://intel.github.io/hyperscan/dev-reference/compilation.html#pattern-support) for 
-supported syntax). To overcome this *klogg* will switch to Qt regular expression engine with full PCRE syntax support
+supported syntax). To overcome this *plogg* will switch to Qt regular expression engine with full PCRE syntax support
 if Hyperscan can't handle the search pattern. However, in this case search will be significantly slower.
 
 ### Opening files
 
-*klogg* provides several options for opening files:
+*plogg* provides several options for opening files:
 
 * using dedicated open file item in `File` menu or toolbar
 * dragging files from the file manager
@@ -105,28 +105,25 @@ if Hyperscan can't handle the search pattern. However, in this case search will 
 * providing one or many files via the command line
 * using recent files or favorite menu items.
 
-On Windows and Mac OS, the *klogg* installer configures the operating system to open `.log` files by
-clicking them in the file manager.
-
 #### Archives
 
-*klogg* can open archives (`zip`, `7z`, and `tar`). The archive is extracted
+*plogg* can open archives (`zip`, `7z`, and `tar`). The archive is extracted
 to a temporary directory and standard open file dialog is presented to
 select files. The type of archive is determined automatically by file
 content or extension.
 
-*klogg* can open compressed files (`gzip`, `bzip2`, `xz`, `lzma`). Such files are
+*plogg* can open compressed files (`gzip`, `bzip2`, `xz`, `lzma`). Such files are
 decompressed to a temporary folder and then opened. The compression type is
 determined automatically by file content or extension.
 
 #### Remote URLs
 
-*klogg* can open files from remote URLs. In that case, *klogg* will
+*plogg* can open files from remote URLs. In that case, *plogg* will
 download the file to a temporary directory and open it from there.
 
 #### Recent files
 
-*klogg* saves a history of recent opened files. Up to 5 recent files are
+*plogg* saves a history of recent opened files. Up to 5 recent files are
 available from the `File` menu.
 
 #### Favorites
@@ -139,7 +136,7 @@ often and don't end up in the recent files section.
 
 #### Clipboard
 
-Pasting text from the clipboard to *klogg* also works. In this case, *klogg*
+Pasting text from the clipboard to *plogg* also works. In this case, *plogg*
 will save pasted text to a temporary file and open that file for
 exploring.
 
@@ -151,7 +148,7 @@ which displays special dialogue to choose between opened files.
 
 ### Encodings
 
-*klogg* tries to guess the encoding of an opened file. If that guess happens to
+*plogg* tries to guess the encoding of an opened file. If that guess happens to
 be wrong, then the desired encoding can be selected from the `Encoding` menu.
 
 ### Predefined filters
@@ -193,7 +190,7 @@ at byte zero. Enter decimal digits or prefix hexadecimal digits with
 `0x` or `0X`. For example, `16` and `0x10` select the same byte.
 The main view highlights the character containing that byte, including
 multibyte characters. A line terminator appears as a highlighted end cell.
-For a very long wrapped line, klogg turns wrapping off if necessary to
+For a very long wrapped line, plogg turns wrapping off if necessary to
 reveal the selection. Hex view selects the two hex digits of the original
 byte. Other converted views use byte offsets in their rendered UTF-8 text.
 
@@ -208,7 +205,7 @@ appears in both places.
 
 A filter changes only the lower pane. Selecting a different main view
 reloads the original file. Choose **Plugins → Use built-in search** to search
-the displayed rows with klogg, or **Disable all plugins** to return to the
+the displayed rows with plogg, or **Disable all plugins** to return to the
 original file and built-in search. **Stop** cancels a conversion or search.
 
 **Marks**, **Matches** and **Marks and matches** work with plugin filters.
@@ -236,7 +233,7 @@ Reference detection recognizes `$ref`, `ref`, `refs` and keys ending in
 Select a line and open **Plugins → JSON Explorer** (requires Tkinter).
 Double-click a node to select its opening line in the main view without changing the filter.
 Choose a node and press **Show object** or **Find references**. Click
-a result in klogg to navigate to its formatted source row.
+a result in plogg to navigate to its formatted source row.
 
 #### Open via SSH
 
@@ -263,7 +260,7 @@ unchanged. The bundled plugin uses grep's default case-sensitive basic
 regular expressions.
 
 Select **Plugins → Search in directory** to search a folder and all of its subfolders.
-You can do this in an empty klogg: it opens a blank tab with the search bar, and the
+You can do this in an empty plogg: it opens a blank tab with the search bar, and the
 folder starts as your home folder.
 Type the phrase in the search bar and, in the **Folder** box beside it, the folder
 to search. Leave the box empty to search the folder of the original file, or
@@ -274,7 +271,7 @@ regex enabled it is a Python regular expression. Results look like the output of
 folder. Double-click a row to open the file in a new tab next to the current one,
 with the line selected. The new tab has no plugin, like any file opened without
 one, and the plugins remembered for the window are left as they were. If the file
-is already open, klogg switches to its tab and selects the
+is already open, plogg switches to its tab and selects the
 line. A file shown in a converted view, such as Hex view, is only brought to the
 front. Binary files, symbolic links and files that cannot be read are skipped.
 The plugin is written in Python and uses the server protocol below.
@@ -326,22 +323,22 @@ its row in the upper pane. Matches spanning two rows show both rows.
 
 #### Turning plugins off
 
-If a plugin gets in the way, for example because *klogg* misbehaves or
+If a plugin gets in the way, for example because *plogg* misbehaves or
 crashes when it starts, you can switch plugins off without uninstalling
 anything.
 
 **All plugins.** Any of these turns the plugin system off for the whole program:
 
-- Start *klogg* with `--no-plugins`. This affects that run only.
+- Start *plogg* with `--no-plugins`. This affects that run only.
 - Clear **Enable plugins** in **Settings → General**. It applies after a restart.
 - Set `plugins.enabled=false` in the `[General]` section of `klogg.conf`. Edit
-  the file while *klogg* is not running.
+  the file while *plogg* is not running.
 
-With plugins off, *klogg* does not read the plugin folder and does not start
+With plugins off, *plogg* does not read the plugin folder and does not start
 Python. The **Plugins** menu holds one disabled entry, "Plugins are turned off".
 Files open and search as usual. A saved session cannot bring a plugin back, and
 because the session is saved without it, that choice is forgotten. If another
-*klogg* is already running, start with `-m` so that `--no-plugins` is not
+*plogg* is already running, start with `-m` so that `--no-plugins` is not
 passed on to it, or close the running one first.
 
 **One plugin.** Put the word `DISABLED` at the very start of its file, as its
@@ -354,7 +351,7 @@ PLUGIN_TYPE = "filter"
 PLUGIN_NAME = "My plugin"
 ```
 
-*klogg* then ignores the plugin: it is not listed, cannot be chosen and is not
+*plogg* then ignores the plugin: it is not listed, cannot be chosen and is not
 restored from a session. Only the beginning of the file is read, and the script
 is never run. The word is not valid Python, so running a disabled script by hand
 fails. Remove the word to use the plugin again. Only the exact word at the very
@@ -365,22 +362,18 @@ name such as `DISABLED_NOTE`.
 
 **Tested on Linux only.** The plugin system was written and tested on Linux
 Mint 22 (X11) with Qt 5.15.2 and Python 3.12. The automated tests ran with
-`-platform offscreen`. It has not been built or run on Windows or macOS, so
-everything below about those systems comes from reading the code, not from
-using it. Expect to find problems there and please report them.
+`-platform offscreen`. It has not been built or run on Windows or macOS.
 
 **Python**
 
 - Python 3.7 or later. This is the lowest version that understands the
-  `-X utf8` switch klogg passes. Only 3.12 has been tried.
-- klogg starts the first `python3` found on `PATH`. One-shot plugins also try
-  `python` on Windows. Server plugins and the helper commands (`--locate`,
-  `--edit-text` and `--edit-line`) start `python3` on every system, so
-  Windows needs a `python3` command on `PATH` as well.
-- `PATH` is the one of the process that started klogg. A file manager or
-  desktop launcher can give klogg a shorter `PATH` than your terminal has, so
+  `-X utf8` switch plogg passes. Only 3.12 has been tried.
+- plogg starts the first `python3` found on `PATH`, for one-shot plugins, server
+  plugins and the helper commands (`--locate`, `--edit-text` and `--edit-line`).
+- `PATH` is the one of the process that started plogg. A file manager or
+  desktop launcher can give plogg a shorter `PATH` than your terminal has, so
   a Python that works in a terminal may not be found. The plugin then fails to
-  start and klogg shows an error, for example "Python 3 was not found on PATH."
+  start and plogg shows an error, for example "Python 3 was not found on PATH."
 - Scripts run in isolated mode (`python3 -I -X utf8`). Only the standard
   library can be imported. Packages installed with `pip`, `PYTHON*`
   environment variables and the folder of the script are ignored, so a plugin
@@ -402,26 +395,26 @@ using it. Expect to find problems there and please report them.
 
 | What | Where |
 | --- | --- |
-| Bundled plugins | Inside the klogg program, no files to install. |
-| Your plugins | `<config>/klogg/plugins/`, where `<config>` is Qt's generic configuration folder: `~/.config` or `$XDG_CONFIG_HOME` on Linux, `%LOCALAPPDATA%` on Windows and `~/Library/Preferences` on macOS. |
-| Plugin output | Temporary files in the system temporary folder (`/tmp` on Linux, `%TEMP%` on Windows). They are removed automatically. |
-| Downloaded and placeholder documents | A `klogg_temp_*` folder in the system temporary folder, removed when klogg exits. |
+| Bundled plugins | Inside the plogg program, no files to install. |
+| Your plugins | `<config>/klogg/plugins/`, where `<config>` is Qt's generic configuration folder: `~/.config` or `$XDG_CONFIG_HOME`. |
+| Plugin output | Temporary files in the system temporary folder (`/tmp`). They are removed automatically. |
+| Downloaded and placeholder documents | A `klogg_temp_*` folder in the system temporary folder, removed when plogg exits. |
 
 The portable build keeps its settings next to the program, but it reads your
 plugins from the same plugin folder as the normal build.
 
 The **Folder** box of **Search in directory** takes an absolute path, a path
 relative to the folder of the open file, or a path starting with `~`. In an
-empty klogg it starts in your home folder. Paths in `openFile` commands may be
+empty plogg it starts in your home folder. Paths in `openFile` commands may be
 absolute or relative to the folder of the original file.
 
 #### Installing and writing plugins
 
 See [Requirements and platform support](#Requirements-and-platform-support)
-for the Python version, the folders klogg uses and what has been tested.
+for the Python version, the folders plogg uses and what has been tested.
 Plugin filters search the whole input. Native search limits,
 options and automatic refresh do not apply. The result appears after the
-plugin exits and klogg indexes its temporary output file. Line numbers
+plugin exits and plogg indexes its temporary output file. Line numbers
 refer to the output, which may contain entirely new text. Use Stop to
 cancel a running filter.
 
@@ -446,7 +439,7 @@ sequences. If the name is missing, blank or an expression, the list shows
 the full filename. Hover over a menu entry to see its role and path.
 An optional `PLUGIN_HINT` string describes the search syntax.
 
-Optional declarations describe how klogg should treat a plugin. Bundled
+Optional declarations describe how plogg should treat a plugin. Bundled
 plugins use only these, so a script of your own can do the same.
 
 | Declaration | Behavior |
@@ -469,24 +462,24 @@ plugins use only these, so a script of your own can do the same.
 
 #### Plugin API
 
-There is no *klogg* module to import. A plugin is one self-contained script,
+There is no *plogg* module to import. A plugin is one self-contained script,
 and its API has three parts: the **declarations** at the top of the file
 (described above), the **command line and standard streams** the script is
-started with, and the **JSON messages** it exchanges with *klogg*. Scripts run
+started with, and the **JSON messages** it exchanges with *plogg*. Scripts run
 as `python3 -I -X utf8`, so only the standard library is available.
 
 A plugin is one of two kinds:
 
-| Kind | Declared as | klogg runs it | Use it when |
+| Kind | Declared as | plogg runs it | Use it when |
 | --- | --- | --- | --- |
 | One-shot | the default | once for every conversion or search, then it exits | The result depends only on the input file and the query. |
-| Server | `PLUGIN_RUNTIME = "server"` | once per tab, and it keeps running | The plugin keeps state, shows a window, or sends commands to *klogg*. |
+| Server | `PLUGIN_RUNTIME = "server"` | once per tab, and it keeps running | The plugin keeps state, shows a window, or sends commands to *plogg*. |
 
 Plugins of type `open` and the helper commands below are always one-shot.
 
 ##### One-shot plugins
 
-*klogg* runs `python3 -I -X utf8 script QUERY INPUT MODE`.
+*plogg* runs `python3 -I -X utf8 script QUERY INPUT MODE`.
 
 | What | Content |
 | --- | --- |
@@ -501,17 +494,17 @@ Plugins of type `open` and the helper commands below are always one-shot.
 A filter is not started for an empty query. It sees the file shown in the main
 view, which holds the converted rows when a main view plugin converted the file.
 A plugin of type `both`, or one that declares `PLUGIN_EVENTS`, gets the original
-file instead. *klogg* reads the output after the plugin exits. **Stop** ends
+file instead. *plogg* reads the output after the plugin exits. **Stop** ends
 the process.
 
 A plugin of type `open` runs as `python3 -I -X utf8 -c SCRIPT URL`. The URL that
 the user typed is `sys.argv[1]`. Write the bytes of the file to standard
-output and exit with `0`. *klogg* opens them as a temporary copy. On failure,
+output and exit with `0`. *plogg* opens them as a temporary copy. On failure,
 write the reason to standard error and exit with a nonzero status.
 
 ##### Server plugins
 
-*klogg* starts `python3 -I -u -X utf8 script` when a tab first needs the plugin
+*plogg* starts `python3 -I -u -X utf8 script` when a tab first needs the plugin
 and keeps it running. It sends **commands**, one JSON object per line, on
 standard input. The plugin sends **replies**, one JSON object per line, on
 standard output and flushes after each. A server plugin is a loop:
@@ -533,7 +526,7 @@ for line in sys.stdin:
 - **Stop** ends the process. The next request starts a new one with an empty
   state. Closing the tab ends it too. A changed script is used from the next start.
 
-Commands that *klogg* sends. Every command has a `mode`:
+Commands that *plogg* sends. Every command has a `mode`:
 
 | `mode` | Sent when | Other fields | Reply |
 | --- | --- | --- | --- |
@@ -548,10 +541,10 @@ Messages that the plugin sends:
 | Message | Meaning |
 | --- | --- |
 | `{"ok":true}` | The `main` or `filter` request succeeded. Never send it for `gui` or `activate`. |
-| `{"error":"text"}` | The request failed. *klogg* shows the text. |
-| `{"query":"text"}` | A filter plugin asks *klogg* to put the text in the search box and search. Ignored while a request runs. |
-| `{"selectLine":2}` | A main view plugin asks *klogg* to select a row of the main view. The number is zero-based. Out of range rows are ignored. |
-| `{"openFile":"/path/to/file","line":41}` | A filter plugin asks the main window to show a line of a file. The line is zero-based, and a relative path refers to the folder of the original file. The file opens in a tab next to the current one, with no plugins and the line selected. If it is already open, *klogg* switches to its tab. A file shown through a converting plugin is only brought to the front. A path that is not an existing file is ignored. |
+| `{"error":"text"}` | The request failed. *plogg* shows the text. |
+| `{"query":"text"}` | A filter plugin asks *plogg* to put the text in the search box and search. Ignored while a request runs. |
+| `{"selectLine":2}` | A main view plugin asks *plogg* to select a row of the main view. The number is zero-based. Out of range rows are ignored. |
+| `{"openFile":"/path/to/file","line":41}` | A filter plugin asks the main window to show a line of a file. The line is zero-based, and a relative path refers to the folder of the original file. The file opens in a tab next to the current one, with no plugins and the line selected. If it is already open, *plogg* switches to its tab. A file shown through a converting plugin is only brought to the front. A path that is not an existing file is ignored. |
 
 ##### Helper commands
 
@@ -559,14 +552,14 @@ These run the script once with the flag as `sys.argv[1]`, a JSON object on
 standard input and a JSON object on standard output. To report a problem, answer
 `{"error":"reason"}` or exit with a nonzero status.
 
-| Flag | Declared with | klogg sends | The plugin answers |
+| Flag | Declared with | plogg sends | The plugin answers |
 | --- | --- | --- | --- |
 | `--locate` | `PLUGIN_OFFSETS = "source"` | `input`, the original file. `offset`, a byte offset as a decimal string. | `line`, the zero-based row of the main view. `column` and `width`, the range to select. |
 | `--edit-text` | `PLUGIN_EDIT_PROMPT = "plugin"` | `before`, the rendered row. | `text`, the text to edit. `label`, a note shown above it. |
 | `--edit-line` | `PLUGIN_EDIT = "line"` | `input`, the source path. `line`, zero-based, as a decimal string. `before`, the rendered row. `after`, the edited text. | `offset`, a decimal byte offset. `before` and `after`, nonempty hexadecimal byte strings. |
 | `--save` | `PLUGIN_SAVE = "patch"` on an `open` plugin | Arguments `URL --save PATH`. `offset` as a decimal string, `length`, the number of bytes replaced, and `after`, in hexadecimal. | Print `saved` and exit with `0` within a minute. |
 
-For `--edit-line`, read the file without changing it. *klogg* checks that the
+For `--edit-line`, read the file without changing it. *plogg* checks that the
 bytes of `before` are in the file, asks for confirmation and applies the patch.
 For `--save`, `PATH` is the local copy as it was before the patch, so the
 plugin can check that the remote file still matches it. See `plugins/hex_view.numbered.py`
@@ -580,7 +573,7 @@ By default the rows a filter writes are plain text, not linked to the source.
 | Declaration | A row looks like | Effect |
 | --- | --- | --- |
 | none | `any text` | The row is shown as it is. |
-| `PLUGIN_ROWS = "numbered"`, or a file named `*.numbered.py` | `12:text` or `12-text` | The prefix is the one-based source line followed by `:` or `-`, as in `grep -n`. *klogg* hides it and uses it to jump to the line and to mark it. |
+| `PLUGIN_ROWS = "numbered"`, or a file named `*.numbered.py` | `12:text` or `12-text` | The prefix is the one-based source line followed by `:` or `-`, as in `grep -n`. *plogg* hides it and uses it to jump to the line and to mark it. |
 | `PLUGIN_ROWS = "spans"` | `12[3:4,10:2]:text` | As above, and each `start:length` pair is highlighted. Both count UTF-16 code units of the source line. |
 
 Declare `PLUGIN_ORDER = "ascending"` when the source line numbers never
@@ -664,7 +657,7 @@ for text in sys.stdin:
 
 To try a plugin, save it in the plugin folder and open the **Plugins** menu.
 The menu reads the folder each time it opens, so there is no need to restart
-*klogg*. A running server keeps the old code until it is stopped. Errors show in
+*plogg*. A running server keeps the old code until it is stopped. Errors show in
 the message area under the search bar. A few habits keep plugins safe:
 
 - Declare the metadata as plain string literals on their own lines.
@@ -707,12 +700,12 @@ highlighter overrides colors for the current line.
 Highlighter configuration can be exported to a file and 
 imported on another machine. Each set is identified
 by unique id. Only new sets are imported from the file. Please export the file
-with a `.conf` extension to ensure *klogg* will be able to import it.
+with a `.conf` extension to ensure *plogg* will be able to import it.
 
 ### Color labels
 
 In addition to predefined highlighters sets it is possible to create quick highlight rules
-from selected text. These are called color labels. By default, *klogg* has 9
+from selected text. These are called color labels. By default, *plogg* has 9
 color labels enabled. Adding color label to selected text is done either
 via context menu or with shortcuts `Ctrl+Shift+1-9`. Any number of 
 strings can be marked with a single color label. Also the is `Ctrl+D` shortcut
@@ -727,7 +720,7 @@ tab of highlighters configuration dialog.
 
 ### Browsing changing log files
 
-*klogg* can display and search through logs while they are written to
+*plogg* can display and search through logs while they are written to
 a disk. This might be the case when debugging a running program or
 server. The log is automatically updated when it grows, but the
 'Auto-refresh' option must be enabled if you want the search results to
@@ -736,12 +729,12 @@ be automatically refreshed.
 The `'f'` key may be used to follow the end of the file as it grows (a
 la `tail -f`).
 
-*klogg* detects if new lines have been appended to the file or if the file has
+*plogg* detects if new lines have been appended to the file or if the file has
 been overwritten. In the former case, search results will be updated as new
 matching lines appear in the file. If the file is overwritten, then
 search results will be cleared. 
 
-*klogg* has two options to distinguish appends from overwrites.
+*plogg* has two options to distinguish appends from overwrites.
 The general and more stable option is to recalculate the hash of the 
 indexed part of the file and check if it matches current file on disk. 
 This is reliable but can be slow for large files and for slow file systems
@@ -757,7 +750,7 @@ following file mode is also disabled.
 ### Scratchpad
 
 Sometimes in log files there are text in base64 encoding, unformatted
-xml/json, etc. For such cases *klogg* provides Scratchpad tool. Text can
+xml/json, etc. For such cases *plogg* provides Scratchpad tool. Text can
 be copied to this window and transformed to human-readable form.
 Use context menu to either add data to the current scratchpad tab or 
 replace its content with selected text. There are shortcuts `Ctrl+Z` and `Ctrl+Shit+Z` for these actions.
@@ -770,7 +763,7 @@ New tabs can be opened in Scratchpad using the `Ctrl+N` hotkey.
 
 #### Search options
 
-Determines which type of regular expression *klogg* will use when
+Determines which type of regular expression *plogg* will use when
 filtering lines for the bottom window, and when using QuickFind.
 
 *   Extended Regexp. The default, uses regular expressions similar to
@@ -778,7 +771,7 @@ filtering lines for the bottom window, and when using QuickFind.
 *   Fixed Strings. Searches for the text exactly as it is written, no
     character is special
 
-If incremental quickfind is selected, *klogg* will automatically restart
+If incremental quickfind is selected, *plogg* will automatically restart
 quickfind search when the search pattern changes.
 
 Turning on highlight of matched text will cause the text that matched the
@@ -789,38 +782,35 @@ that match the same pattern be slightly different.
 Search size history controls the number of patterns that are saved for autocompletion
 in the search input box.
 
-Turning on option to run search on add or replace pattern will cause *klogg* to
+Turning on option to run search on add or replace pattern will cause *plogg* to
 immediately perform search when pattern is update from context menu.
 
 #### Session options
 
-*   Load last session -- if enabled, *klogg* will reopen files that were
-    opened when *klogg* was closed. View configuration, marked lines and
+*   Load last session -- if enabled, *plogg* will reopen files that were
+    opened when *plogg* was closed. View configuration, marked lines and
     `follow` mode settings are restored for each file.
-*   Follow file on load -- if enabled, *klogg* will enter `follow` mode
+*   Follow file on load -- if enabled, *plogg* will enter `follow` mode
     for for all new opened files.
-*   Minimize to tray -- if enabled, *klogg* will minimize to tray instead
+*   Minimize to tray -- if enabled, *plogg* will minimize to tray instead
     of closing main window. Use tray icon context menu of `File->Exit`
-    to exit application. This option is not available on Mac OS.
-*   Enable multiple windows -- if enabled *klogg* will allow opening
+    to exit application.
+*   Enable multiple windows -- if enabled *plogg* will allow opening
     more than one main window using `File->New window`. In this mode last
-    closed windows will be saved to open session on next *klogg* start.
-    When exiting *klogg* using `File->Exit` all windows are saved and
+    closed windows will be saved to open session on next *plogg* start.
+    When exiting *plogg* using `File->Exit` all windows are saved and
     will be reopened.
 
 #### Version checking options
 
-If version checking is enabled then *klogg* will try to grab a version
-information file from the GitHub repository and see if a new version has been released
-once per week.
-
-Stable builds will check if a new stable version is available and pop a dialogue about it.
-Testing builds will check for new testing versions.
+If version checking is enabled then plogg will try to grab a version
+information file from the GitHub repository of plogg and see if a new version has been released
+once per week. plogg has no releases yet, so nothing is reported until the first one is published.
 
 #### Plugin options
 
 **Enable plugins** turns the whole plugin system on or off. It is read when
-*klogg* starts, so a change applies after a restart. The setting is stored as
+*plogg* starts, so a change applies after a restart. The setting is stored as
 `plugins.enabled` in the `[General]` section of `klogg.conf`. See
 [Turning plugins off](#Turning-plugins-off).
 
@@ -841,18 +831,18 @@ to zoom in/out.
 #### Style
 
 Qt usually comes with several options for drawing application widgets.
-By default, *klogg* uses a style that matches current operating systems.
+By default, *plogg* uses a style that matches current operating systems.
 Other styles can be chosen from the dropdown menu.
 
-*klogg* will try to respect current display manager theme and to
+*plogg* will try to respect current display manager theme and to
 use white icons for dark themes. 
 
-Another option is to select Dark or Windows Dark style. In this case *klogg*
+Another option is to select Dark or Windows Dark style. In this case *plogg*
 will use a custom dark mode stylesheet. 
 
 #### High DPI
 
-Options in this group can be used in case *klogg* window looks 
+Options in this group can be used in case *plogg* window looks 
 bad on High DPI monitors. Usually, Qt detects the correct settings.
 However, these options may be useful, especially for non-integer
 scale factors manual overrides.
@@ -860,7 +850,7 @@ scale factors manual overrides.
 #### Miscellaneous
 
 Some log files contain ANSI color codes to be displayed by terminals with
-color support. These color codes create visual noise, so *klogg* provides
+color support. These color codes create visual noise, so *plogg* provides
 an option to hide them from both main and filtered view. However, enabling
 this option will cause regular expression search to be slower.
 
@@ -868,18 +858,18 @@ this option will cause regular expression search to be slower.
 
 #### File change monitoring
 
-If file change monitoring is enabled, *klogg* will use facilities
+If file change monitoring is enabled, *plogg* will use facilities
 provided by the operating system to reload the file when data is changed on the
 disk.
 
 Sometimes this kind of monitoring is unreliable on
 network shares or directories mounted via sftp. In that case, polling can
-be enabled to make *klogg* check for changes.
+be enabled to make *plogg* check for changes.
 
-*klogg* tries to detect if the file was changed in the already indexed
+*plogg* tries to detect if the file was changed in the already indexed
 area. This mechanism involves hash recalculation and can be slow for
 large files and network filesystems. If fast modification detection
-is enabled *klogg* will check hash for the first and last parts of
+is enabled *plogg* will check hash for the first and last parts of
 changed files. This is faster but can skip over changes in the middle of
 the file. This feature should be used with caution.
 
@@ -888,66 +878,70 @@ This behavior can be disabled.
 
 #### Encoding
 
-*klogg* tries to detect file encoding automatically. If encoding detection
+*plogg* tries to detect file encoding automatically. If encoding detection
 is not required then it is possible to specify the encoding that will be
 used for all new opened files.
 
 #### Archives
 
-If extract archives is selected then *klogg* will detect if opened file
+If extract archives is selected then *plogg* will detect if opened file
 is of one of supported archives type or a single compressed file and
 will ask user permission to extract archives content to a temporary folder.
 
-If you do not want *klogg* to ask for permission, check 
+If you do not want *plogg* to ask for permission, check 
 "extract archives without confirmation" option.
 
 #### File download
 
-By default, *klogg* will not download files using HTTPS if certificates
+By default, *plogg* will not download files using HTTPS if certificates
 can't be checked. In some development environments self-signed 
-certificates are used. In this case, *klogg* can be instructed to ignore
+certificates are used. In this case, *plogg* can be instructed to ignore
 SSL errors.
 
 ### Advanced options
 
 These options refer to the customization of performance related settings.
 
-If parallel search is enabled, *klogg* will try to use several CPU cores
+If parallel search is enabled, *plogg* will try to use several CPU cores
 for regular expression matching. This does not work with quickfind.
 
-*klogg* has several strategies for regular expression search based on file 
+*plogg* has several strategies for regular expression search based on file 
 encoding. By default, it is optimized for files with UTF8 or single-byte
 encodings. If most of the files are in multi-byte encodings then enabling
 search optimization for non-latin encodings could improve performance.
 
-If search results cache is enabled, *klogg* will store numbers of lines
+If search results cache is enabled, *plogg* will store numbers of lines
 that matched the search pattern in its memory. Repeating searches for the same
 pattern will not go through all files but will use cached line numbers
 instead.
 
-In case there is an issue with *klogg*, logging can be enabled with
+In case there is an issue with *plogg*, logging can be enabled with
 a desired level of verbosity. Log files are saved to a temporary directory.
 A log level of 4 or 5 is usually enough. Enabling logging can slow down 
 regular expressions search.
 
 ## Crash reporting
 
-*klogg* uses Crashpad crash handler to collect minidump files in case of 
-unexpected crashes. At startup, *klogg* checks for new minidumps and asks  the user
-if these files should be sent to developers.
+Crash reporting is turned off in the default build. It is compiled in only when plogg is built with
+`-DKLOGG_USE_SENTRY=ON`, see `BUILD.md` in the sources.
+
+In such a build plogg uses Crashpad crash handler to collect minidump files in case of
+unexpected crashes. At startup, plogg checks for new minidumps and asks the user
+if these files should be sent. The reports go to the Sentry project of klogg, not to the
+author of plogg.
 
 Crash report provides information about:
 
 * operating system: name, version, architecture, cpu features, system memory
 * Qt version
-* modules that were loaded into *klogg* process: filename, size and hashes for symbols
-* stacktraces for all running threads in *klogg* process
+* modules that were loaded into plogg process: filename, size and hashes for symbols
+* stacktraces for all running threads in plogg process
 
-These minidumps do not include the full content of *klogg* process memory during the crash.
+These minidumps do not include the full content of plogg process memory during the crash.
 
 ## Keyboard commands
 
-*klogg* keyboard commands try to approximately emulate the default
+*plogg* keyboard commands try to approximately emulate the default
 bindings used by the classic Unix utilities *vi* and *less*.
 
 The main commands are:
@@ -995,7 +989,7 @@ console search tool). Its settings are still kept under the name klogg.
 |-------------------|----------------------------------------------------------|
 |-h, --help         |print help message and exit                               |
 |-v, --version      |print version information                                 |
-|-m,--multi         |allow multiple instance of klogg to run simultaneously (use together with -s)|                                    |
+|-m,--multi         |allow multiple instance of plogg to run simultaneously (use together with -s)|                                    |
 |-s,--load-session  |load the previous session (default when no file is passed)|
 |-n,--new-session   |do not load the previous session (default when a file is passed) |
 |-l,--log           |save the log to a file                                    |
@@ -1003,7 +997,7 @@ console search tool). Its settings are still kept under the name klogg.
 |-d,--debug         |output more debug (include multiple times for more verbosity e.g. -dddd) |
 |--no-plugins       |turn off the plugin system for this run, whatever the configuration says |
 
-`--no-plugins` applies to the *klogg* process that it starts. If another *klogg* is
+`--no-plugins` applies to the *plogg* process that it starts. If another *plogg* is
 already running and `-m` is not given, the files are passed to that process and
 the switch has no effect. See [Turning plugins off](#Turning-plugins-off).
 

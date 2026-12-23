@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=klogg
+Name=plogg
 GenericName=Log file viewer
 Exec=plogg %F
 Icon=klogg
 Type=Application
-Comment=A smart interactive log explorer.
+Comment=A log explorer with Python plugins.
 Terminal=false
 Categories=Qt;Utility;TextTools;Development;
 MimeType=text/plain;
@@ -16,4 +16,4 @@ Name=Open With Previous Session
 
 [Desktop Action NewInstance]
 Exec=plogg --multi %F
-Name=Open In A New klogg Window
+Name=Open In A New plogg Window

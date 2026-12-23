@@ -53,14 +53,14 @@ struct CliParameters {
     CliParameters( QCoreApplication& app, bool console = false )
     {
         QCommandLineParser parser;
-        parser.setApplicationDescription( "Klogg log viewer" );
+        parser.setApplicationDescription( "plogg log viewer" );
         const auto helpOption = parser.addHelpOption();
         const auto versionOption = parser.addVersionOption();
 
         const QCommandLineOption multiInstanceOption(
             QStringList() << "m"
                           << "multi",
-            "allow multiple instance of klogg to run simultaneously (use together with -s)" );
+            "allow multiple instance of plogg to run simultaneously (use together with -s)" );
 
         const QCommandLineOption loadSessionOption(
             QStringList() << "s"
@@ -167,7 +167,7 @@ struct CliParameters {
 
     static void print_version()
     {
-        std::cout << "klogg " << kloggVersion().data() << "\n";
+        std::cout << "plogg " << kloggVersion().data() << "\n";
         std::cout << "Built " << kloggBuildDate().data() << " from " << kloggCommit().data() << "("
                   << kloggGitVersion().data() << ")\n";
 

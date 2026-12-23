@@ -591,9 +591,9 @@ void OptionsDialog::updateConfigFromDialog()
 
     if ( restartAppMessage ) {
         QMessageBox::warning(
-            this, "klogg",
+            this, "plogg",
             QApplication::translate( "OptionsDialog",
-                                     "Klogg needs to be restarted to apply some changes. " ) );
+                                     "plogg needs to be restarted to apply some changes. " ) );
     }
 
     Q_EMIT optionsChanged();

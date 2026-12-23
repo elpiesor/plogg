@@ -4,8 +4,8 @@ AppDir:
   path: AppDir
 
   app_info:
-    id: klogg
-    name: klogg
+    id: plogg
+    name: plogg
     icon: klogg
     version: latest
     exec: usr/bin/plogg

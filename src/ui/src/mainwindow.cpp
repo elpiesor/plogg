@@ -196,7 +196,7 @@ MainWindow::MainWindow( WindowSession session )
     mainTabWidget_.setTabsClosable( true );
 
     scratchPad_.setWindowIcon( mainIcon_ );
-    scratchPad_.setWindowTitle( tr( "klogg - scratchpad" ) );
+    scratchPad_.setWindowTitle( tr( "plogg - scratchpad" ) );
 
     connect( &mainTabWidget_, &TabbedCrawlerWidget::tabCloseRequested, this,
              [ this ]( int index ) { this->closeTab( index, ActionInitiator::User ); } );
@@ -395,12 +395,6 @@ void MainWindow::reTranslateUI()
 
     reportIssueAction->setText( transAction( action::reportIssueText ) );
     reportIssueAction->setStatusTip( transAction( action::reportIssueStatusTip ) );
-
-    joinDiscordAction->setText( transAction( action::joinDiscordText ) );
-    joinDiscordAction->setStatusTip( transAction( action::joinDiscordStatusTip ) );
-
-    joinTelegramAction->setText( transAction( action::joinTelegramText ) );
-    joinTelegramAction->setStatusTip( transAction( action::joinTelegramStatusTip ) );
 
     generateDumpAction->setText( transAction( action::generateDumpText ) );
     generateDumpAction->setStatusTip( transAction( action::generateDumpStatusTip ) );
@@ -630,20 +624,6 @@ void MainWindow::createActions()
     connect( reportIssueAction, &QAction::triggered, this,
              []( auto ) { IssueReporter::reportIssue( IssueTemplate::Bug ); } );
 
-    joinDiscordAction = new QAction( tr( action::joinDiscordText ), this );
-    joinDiscordAction->setStatusTip( tr( action::joinDiscordStatusTip ) );
-    connect( joinDiscordAction, &QAction::triggered, this, []( auto ) {
-        QUrl url( "https://discord.gg/DruNyQftzB" );
-        QDesktopServices::openUrl( url );
-    } );
-
-    joinTelegramAction = new QAction( tr( action::joinTelegramText ), this );
-    joinTelegramAction->setStatusTip( tr( action::joinTelegramStatusTip ) );
-    connect( joinTelegramAction, &QAction::triggered, this, []( auto ) {
-        QUrl url( "https://t.me/joinchat/JeIBxstIfp4xZTk6" );
-        QDesktopServices::openUrl( url );
-    } );
-
     generateDumpAction = new QAction( tr( action::generateDumpText ), this );
     generateDumpAction->setStatusTip( tr( action::generateDumpStatusTip ) );
     connect( generateDumpAction, &QAction::triggered, this,
@@ -850,8 +830,6 @@ void MainWindow::createMenus()
     helpMenu->addAction( showDocumentationAction );
     helpMenu->addSeparator();
     helpMenu->addAction( reportIssueAction );
-    helpMenu->addAction( joinDiscordAction );
-    helpMenu->addAction( joinTelegramAction );
     helpMenu->addSeparator();
     helpMenu->addAction( generateDumpAction );
     helpMenu->addSeparator();
@@ -917,7 +895,7 @@ void MainWindow::updatePluginsMenu()
     if ( !PluginInfo::enabled() ) {
         auto* off = pluginsMenu->addAction( tr( "Plugins are turned off" ) );
         off->setEnabled( false );
-        off->setToolTip( tr( "Start klogg without --no-plugins and turn on Enable plugins in Settings." ) );
+        off->setToolTip( tr( "Start plogg without --no-plugins and turn on Enable plugins in Settings." ) );
         return;
     }
     auto* crawler = currentCrawlerWidget();
@@ -1168,11 +1146,11 @@ void MainWindow::openRemoteFile( const QUrl& url )
             loadFile( tempFile->fileName() );
         }
         else {
-            QMessageBox::critical( this, tr( "Klogg - File download" ), downloader.lastError() );
+            QMessageBox::critical( this, tr( "plogg - File download" ), downloader.lastError() );
         }
     }
     else {
-        QMessageBox::critical( this, tr( "Klogg - File download" ),
+        QMessageBox::critical( this, tr( "plogg - File download" ),
                                tr( "Failed to create temp file" ) );
     }
 }
@@ -1198,7 +1176,7 @@ void MainWindow::openFileFromRecent( QAction* action )
     }
     else {
         const auto userAction = QMessageBox::question(
-            this, tr( "klogg - remove from recent" ),
+            this, tr( "plogg - remove from recent" ),
             tr( "Could not read file %1. Remove it from recent files?" ).arg( filename ),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No );
 
@@ -1220,7 +1198,7 @@ void MainWindow::openFileFromFavorites( QAction* action )
     }
     else {
         const auto userAction = QMessageBox::question(
-            this, tr( "klogg - remove from favorites" ),
+            this, tr( "plogg - remove from favorites" ),
             tr( "Could not read file %1. Remove it from favorites?" ).arg( filename ),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No );
 
@@ -1292,7 +1270,7 @@ void MainWindow::clearLog()
 {
     const auto current_file = session_.getFilename( currentCrawlerWidget() );
     if ( QMessageBox::warning(
-             this, tr( "klogg - clear file" ),
+             this, tr( "plogg - clear file" ),
              tr( "Clear file %1? File content will be removed from disk, this is irreversible" )
                  .arg( current_file ) )
          == QMessageBox::Yes ) {
@@ -1403,15 +1381,16 @@ void MainWindow::options()
 void MainWindow::about()
 {
     QMessageBox::about(
-        this, tr( "About klogg" ),
-        tr( "<h2>klogg %1</h2>"
-            "<p>A fast, advanced log explorer.</p>"
+        this, tr( "About plogg" ),
+        tr( "<h2>plogg %1</h2>"
+            "<p>A log explorer with Python plugins.</p>"
             "<p>Built %2 from %3</p>"
-            "<p><a href=\"https://github.com/variar/klogg\">https://github.com/variar/klogg</a></p>"
-            "<p>This is fork of glogg</p>"
+            "<p><a href=\"https://github.com/elpiesor/klogg\">https://github.com/elpiesor/klogg</a></p>"
+            "<p>This is a fork of <a href=\"https://github.com/variar/klogg\">klogg</a>, which is a fork of glogg</p>"
             "<p><a href=\"http://glogg.bonnefon.org/\">http://glogg.bonnefon.org/</a></p>"
             "<p>Using icons from <a href=\"https://icons8.com\">icons8.com</a> project</p>"
             "<p>Copyright &copy; 2020 Nicolas Bonnefon, Anton Filimonov and other contributors</p>"
+            "<p>Copyright &copy; 2026 elpiesor</p>"
             "<p>You may modify and redistribute the program under the terms of the GPL (version 3 "
             "or later).</p>" )
             .arg( kloggVersion(), kloggBuildDate(), kloggCommit() ) );
@@ -1432,7 +1411,7 @@ void MainWindow::documentation()
         tb->setHtml( text );
         tb->setWindowFlags( Qt::Window );
         tb->setAttribute( Qt::WA_DeleteOnClose );
-        tb->setWindowTitle( tr( "klogg documentation" ) );
+        tb->setWindowTitle( tr( "plogg documentation" ) );
         tb->resize( this->width() / 2, this->height() );
         tb->show();
     }
@@ -1856,7 +1835,7 @@ bool MainWindow::extractAndLoadFile( const QString& fileName )
 
     if ( !config.extractArchivesAlways() ) {
         const auto userChoice
-            = QMessageBox::question( this, tr( "klogg" ), tr( "Extract archive to temp folder?" ) );
+            = QMessageBox::question( this, tr( "plogg" ), tr( "Extract archive to temp folder?" ) );
         if ( userChoice == QMessageBox::No ) {
             return false;
         }
@@ -1895,7 +1874,7 @@ bool MainWindow::extractAndLoadFile( const QString& fileName )
         }
         else {
             QMessageBox::warning(
-                this, tr( "klogg" ),
+                this, tr( "plogg" ),
                 tr( "Failed to decompress %1" ).arg( QDir::toNativeSeparators( fileName ) ) );
         }
     }
@@ -1920,7 +1899,7 @@ bool MainWindow::extractAndLoadFile( const QString& fileName )
         }
         else {
             QMessageBox::warning(
-                this, tr( "klogg" ),
+                this, tr( "plogg" ),
                 tr( "Failed to extract %1" ).arg( QDir::toNativeSeparators( fileName ) ) );
         }
     }
@@ -2099,7 +2078,7 @@ void MainWindow::updateTitleBar( const QString& file_name )
         indexPart = QString( " #%1" ).arg( session_.windowIndex() + 1 );
     }
 
-    setWindowTitle( tr( "%1 - %2%3" ).arg( shownName, tr( "klogg" ), indexPart ) + tr( " (build " )
+    setWindowTitle( tr( "%1 - %2%3" ).arg( shownName, tr( "plogg" ), indexPart ) + tr( " (build " )
                     + kloggVersion() + ")" );
 }
 
@@ -2369,7 +2348,7 @@ void MainWindow::selectOpenedFile()
                     []( const auto& f ) { return f.nativeFullPath(); } );
 
     auto selectFileDialog = std::make_unique<QDialog>( this );
-    selectFileDialog->setWindowTitle( tr( "klogg -- switch to file" ) );
+    selectFileDialog->setWindowTitle( tr( "plogg -- switch to file" ) );
     selectFileDialog->setMinimumWidth( 800 );
     selectFileDialog->setMinimumHeight( 600 );
 
@@ -2523,8 +2502,8 @@ void MainWindow::logScreenInfo( QScreen* screen )
 void MainWindow::generateDump()
 {
     const auto userAction = QMessageBox::warning(
-        this, tr( "klogg - generate crash dump" ),
-        tr( "This will shutdown klogg and generate diagnostic crash dump. Continue?" ),
+        this, tr( "plogg - generate crash dump" ),
+        tr( "This will shutdown plogg and generate diagnostic crash dump. Continue?" ),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No );
 
     if ( userAction == QMessageBox::Yes ) {

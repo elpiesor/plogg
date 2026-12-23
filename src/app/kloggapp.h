@@ -289,7 +289,7 @@ class KloggApp : public QApplication {
     {
         LOG_DEBUG << "newVersionNotification( " << new_version << " from " << url << " )";
 
-        QString message = QString( "<p> A new version of klogg (%1) is available for download </p>"
+        QString message = QString( "<p> A new version of plogg (%1) is available for download </p>"
                                    "<a href=\"%2\">%2</a>" )
                               .arg( new_version, url );
 
