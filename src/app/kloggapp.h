@@ -43,7 +43,6 @@
 #endif
 
 #include "configuration.h"
-#include "crashhandler.h"
 #include "klogg_version.h"
 #include "log.h"
 #include "session.h"
@@ -127,11 +126,6 @@ class KloggApp : public QApplication {
 
             QTimer::singleShot( 100, this, &QApplication::quit );
         } );
-    }
-
-    void initCrashHandler()
-    {
-        crashHandler_ = std::make_unique<CrashHandler>();
     }
 
     MainWindow* reloadSession()
@@ -322,7 +316,6 @@ class KloggApp : public QApplication {
 
   private:
     KDSingleApplication singleApplication_;
-    std::unique_ptr<CrashHandler> crashHandler_;
 
     MessageReceiver messageReceiver_;
 

@@ -65,7 +65,6 @@ Options are passed to cmake as `-D<name>=<value>`. The options keep their klogg 
 | `KLOGG_BUILD_TESTS` | `ON` | Build the tests |
 | `KLOGG_USE_LTO` | `ON` | Use link time optimization |
 | `KLOGG_GENERIC_CPU` | `OFF` | Build for a generic CPU instead of the one of the build machine |
-| `KLOGG_USE_SENTRY` | `OFF` | Support for reporting crash dumps |
 
 ### Building on Linux
 

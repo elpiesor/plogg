@@ -396,9 +396,6 @@ void MainWindow::reTranslateUI()
     reportIssueAction->setText( transAction( action::reportIssueText ) );
     reportIssueAction->setStatusTip( transAction( action::reportIssueStatusTip ) );
 
-    generateDumpAction->setText( transAction( action::generateDumpText ) );
-    generateDumpAction->setStatusTip( transAction( action::generateDumpStatusTip ) );
-
     showScratchPadAction->setText( transAction( action::showScratchPadText ) );
     showScratchPadAction->setStatusTip( transAction( action::showScratchPadStatusTip ) );
 
@@ -624,11 +621,6 @@ void MainWindow::createActions()
     connect( reportIssueAction, &QAction::triggered, this,
              []( auto ) { IssueReporter::reportIssue( IssueTemplate::Bug ); } );
 
-    generateDumpAction = new QAction( tr( action::generateDumpText ), this );
-    generateDumpAction->setStatusTip( tr( action::generateDumpStatusTip ) );
-    connect( generateDumpAction, &QAction::triggered, this,
-             [ this ]( auto ) { this->generateDump(); } );
-
     showScratchPadAction = new QAction( tr( action::showScratchPadText ), this );
     showScratchPadAction->setStatusTip( tr( action::showScratchPadStatusTip ) );
     connect( showScratchPadAction, &QAction::triggered, this,
@@ -830,8 +822,6 @@ void MainWindow::createMenus()
     helpMenu->addAction( showDocumentationAction );
     helpMenu->addSeparator();
     helpMenu->addAction( reportIssueAction );
-    helpMenu->addSeparator();
-    helpMenu->addAction( generateDumpAction );
     helpMenu->addSeparator();
     helpMenu->addAction( aboutQtAction );
     helpMenu->addAction( aboutAction );
@@ -2497,16 +2487,4 @@ void MainWindow::logScreenInfo( QScreen* screen )
     LOG_INFO << "screen ratio " << screen->devicePixelRatio();
     LOG_INFO << "screen logical dpi " << screen->logicalDotsPerInch();
     LOG_INFO << "screen physical dpi " << screen->physicalDotsPerInch();
-}
-
-void MainWindow::generateDump()
-{
-    const auto userAction = QMessageBox::warning(
-        this, tr( "plogg - generate crash dump" ),
-        tr( "This will shutdown plogg and generate diagnostic crash dump. Continue?" ),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No );
-
-    if ( userAction == QMessageBox::Yes ) {
-        throw std::logic_error( "test dump" );
-    }
 }

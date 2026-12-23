@@ -137,8 +137,6 @@ int main( int argc, char* argv[] )
     logging::enableLogging( parameters.enable_logging || config.enableLogging(), logLevel );
     logging::enableFileLogging( parameters.log_to_file || config.enableLogging(), logLevel );
 
-    app.initCrashHandler();
-
     if ( !PluginInfo::enabled() ) {
         LOG_INFO << "Plugins are turned off"
                  << ( parameters.no_plugins ? " by --no-plugins" : " in the configuration" );

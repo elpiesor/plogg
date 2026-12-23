@@ -477,16 +477,6 @@
         <translation>plogg -- 切換到已開啟的檔案</translation>
     </message>
     <message>
-        <location filename="../../ui/src/mainwindow.cpp" line="2269"/>
-        <source>plogg - generate crash dump</source>
-        <translation>plogg - 產生當機記錄</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindow.cpp" line="2270"/>
-        <source>This will shutdown plogg and generate diagnostic crash dump. Continue?</source>
-        <translation>關閉 plogg 並產生診斷性的當機記錄。是否繼續？</translation>
-    </message>
-    <message>
         <location filename="../../ui/src/mainwindow.cpp" line="871"/>
         <source>Open window</source>
         <translation>開啟視窗</translation>
@@ -1889,16 +1879,6 @@
         <location filename="../../ui/src/mainwindowtext.cpp" line="82"/>
         <source>Report an issue on GitHub</source>
         <translation>在 GitHub 上回報一個問題</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindowtext.cpp" line="89"/>
-        <source>Generate crash dump</source>
-        <translation>產生當機報告</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindowtext.cpp" line="90"/>
-        <source>Generate diagnostic crash dump</source>
-        <translation>產生當機診斷報告</translation>
     </message>
     <message>
         <location filename="../../ui/src/mainwindowtext.cpp" line="91"/>

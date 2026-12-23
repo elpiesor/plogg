@@ -477,16 +477,6 @@
         <translation>plogg -- 切换到已打开的文件</translation>
     </message>
     <message>
-        <location filename="../../ui/src/mainwindow.cpp" line="2269"/>
-        <source>plogg - generate crash dump</source>
-        <translation>plogg - 生成崩溃记录</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindow.cpp" line="2270"/>
-        <source>This will shutdown plogg and generate diagnostic crash dump. Continue?</source>
-        <translation>关闭plogg并产生诊断性的崩溃信息。是否继续？</translation>
-    </message>
-    <message>
         <location filename="../../ui/src/mainwindow.cpp" line="871"/>
         <source>Open window</source>
         <translation>打开窗口</translation>
@@ -1889,16 +1879,6 @@
         <location filename="../../ui/src/mainwindowtext.cpp" line="82"/>
         <source>Report an issue on GitHub</source>
         <translation>在GitHub上报告一个问题</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindowtext.cpp" line="89"/>
-        <source>Generate crash dump</source>
-        <translation>生成崩溃报告</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindowtext.cpp" line="90"/>
-        <source>Generate diagnostic crash dump</source>
-        <translation>生成崩溃诊断报告</translation>
     </message>
     <message>
         <location filename="../../ui/src/mainwindowtext.cpp" line="91"/>

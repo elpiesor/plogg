@@ -920,25 +920,6 @@ a desired level of verbosity. Log files are saved to a temporary directory.
 A log level of 4 or 5 is usually enough. Enabling logging can slow down 
 regular expressions search.
 
-## Crash reporting
-
-Crash reporting is turned off in the default build. It is compiled in only when plogg is built with
-`-DKLOGG_USE_SENTRY=ON`, see `BUILD.md` in the sources.
-
-In such a build plogg uses Crashpad crash handler to collect minidump files in case of
-unexpected crashes. At startup, plogg checks for new minidumps and asks the user
-if these files should be sent. The reports go to the Sentry project of klogg, not to the
-author of plogg.
-
-Crash report provides information about:
-
-* operating system: name, version, architecture, cpu features, system memory
-* Qt version
-* modules that were loaded into plogg process: filename, size and hashes for symbols
-* stacktraces for all running threads in plogg process
-
-These minidumps do not include the full content of plogg process memory during the crash.
-
 ## Keyboard commands
 
 *plogg* keyboard commands try to approximately emulate the default

@@ -666,16 +666,6 @@
         <source>plogg -- switch to file</source>
         <translation>plogg -- switch to file</translation>
     </message>
-    <message>
-        <location filename="../../ui/src/mainwindow.cpp" line="2269"/>
-        <source>plogg - generate crash dump</source>
-        <translation>plogg - generate crash dump</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindow.cpp" line="2270"/>
-        <source>This will shutdown plogg and generate diagnostic crash dump. Continue?</source>
-        <translation>This will shutdown plogg and generate diagnostic crash dump. Continue?</translation>
-    </message>
 </context>
 <context>
     <name>OptionsDialog</name>
@@ -1889,16 +1879,6 @@
         <location filename="../../ui/src/mainwindowtext.cpp" line="82"/>
         <source>Report an issue on GitHub</source>
         <translation>Report an issue on GitHub</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindowtext.cpp" line="89"/>
-        <source>Generate crash dump</source>
-        <translation>Generate crash dump</translation>
-    </message>
-    <message>
-        <location filename="../../ui/src/mainwindowtext.cpp" line="90"/>
-        <source>Generate diagnostic crash dump</source>
-        <translation>Generate diagnostic crash dump</translation>
     </message>
     <message>
         <location filename="../../ui/src/mainwindowtext.cpp" line="91"/>
