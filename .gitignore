@@ -60,3 +60,7 @@ cmake-build-relwithdebinfo/
 #website
 website/hugo
 website/resources/
+
+# Python
+__pycache__/
+*.pyc
