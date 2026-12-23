@@ -36,19 +36,7 @@ I try to keep a [changelog](CHANGELOG.md) with monthly changes.
 
 ## About the Project
 
-Klogg started as a fork of [glogg](https://github.com/nickbnf/glogg) - the fast, smart log explorer in 2016.
-
-Since then it has evolved from fixing small annoying bugs to rewriting core components to
-make it faster and smarter that predecessor.
-
-Development of klogg is driven by features my colleagues and I need
-to stay productive as well as feature requests from users on Github and in glogg mailing list.
-
-Latest news about klogg development can be found at https://klogg.filimonov.dev.
-
-### About plogg
-
-plogg is a fork of klogg 24.11, taken from upstream commit `25c7de6d` of 26 November 2024.
+plogg is a fork of [klogg](https://github.com/variar/klogg) 24.11, taken from upstream commit `25c7de6d` of 26 November 2024.
 Changes made in klogg after that commit are not included.
 
 The idea behind plogg is that the program should not have to grow with every new feature.
